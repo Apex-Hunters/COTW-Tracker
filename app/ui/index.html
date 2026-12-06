@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>COTW Tracker</title>
+<style>
+:root{
+  --bg:#0f1113; --panel:#171a1d; --panel2:#1d2125; --line:#2a2f34; --text:#e9ecee; --muted:#9aa3aa; --dim:#5f686f;
+  --male:#4aa8ff; --female:#ff6fb1; --dia:#3fd0ff; --go:#e553e0; --vrare:#b46cff; --rare:#35d7e6; --unc:#9fd38a;
+  --gold:#f2c14e; --silver:#c9d2d8; --bronze:#c98a54; --accent:#e8952f; --on-accent:#1b1206; --accent-bg:color-mix(in srgb,var(--accent) 16%,#171a1d); --spawn:#173a23; --gone:#3d1a1d; --harv:#4a2a12;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.35 "Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+button,select,input{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:430px 40px 1fr;height:100vh;gap:8px;padding:8px}
+.top{display:grid;grid-template-columns:270px 170px 1fr 290px;gap:8px;min-height:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.box h4{margin:0;padding:9px 12px;font-size:14px;font-weight:600;text-align:center;border-bottom:1px solid var(--line)}
+.scroll{overflow:auto;min-height:0}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#353b41;border-radius:4px}
+/* carte espèce */
+.sp{align-items:center;padding-top:10px}
+.sp .ico{width:118px;height:118px;object-fit:contain}
+.sp .nm{font-weight:700;font-size:15px;margin-top:2px;text-align:center;padding:0 8px}
+.sp .meta{color:var(--muted);font-size:12px;margin-top:2px}
+.row3{display:flex;justify-content:center;gap:16px;margin-top:6px;font-weight:700;font-size:14px}
+.row3 span{display:flex;align-items:center;gap:4px}
+.tot{color:#f0f0f0}.ml{color:var(--male)}.fl{color:var(--female)}.dia{color:var(--dia)}.goc{color:var(--go)}.vr{color:var(--vrare)}.ra{color:var(--rare)}
+.furbox{width:100%;margin-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;min-height:0;flex:1}
+.furhead{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;color:var(--muted);font-weight:600}
+.gtabs button{background:none;border:1px solid transparent;border-radius:4px;padding:0 6px;color:var(--dim);cursor:pointer}
+.gtabs button.on{border-color:var(--line);color:var(--text);background:#0e1012}
+.fur{display:grid;grid-template-columns:1fr 62px 30px;padding:2px 10px;gap:6px}
+.fur .p{text-align:right;font-weight:600}.fur .n{text-align:right;color:var(--dim)}
+.r1{color:var(--unc)}.r2{color:var(--rare)}.r3{color:var(--vrare)}
+/* need zones */
+.nz{padding:8px;gap:6px;display:flex;flex-direction:column}
+.slot{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;border:1px solid transparent;font-weight:600;font-size:13.5px}
+.slot.now{border-color:#3f7d3f;background:#1f3320}
+.slot svg{width:20px;height:20px;flex:none}
+.nzfoot{margin-top:auto;color:var(--muted);font-size:12px;text-align:center;padding:6px}
+.nzlegend{color:var(--dim);font-size:11px;text-align:center;line-height:1.5}
+/* fil en direct */
+.feedhead{display:flex;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line);color:#7fd38a;font-family:Consolas,monospace;font-size:12.5px}
+.feedtop{display:flex;align-items:center;gap:14px;padding:8px 12px 4px;font-size:14px}
+.feedtop .lg{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
+.feedtop .lg i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.feedhead .grow{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.feedhead label{color:var(--muted);font-family:"Segoe UI";display:flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap}
+.feed{font-family:Consolas,"Cascadia Mono",monospace;font-size:13px;padding:4px 6px;flex:1}
+.ev{display:grid;grid-template-columns:70px 172px 18px minmax(120px,1fr) 78px 84px 60px 22px minmax(90px,1.1fr);gap:6px;align-items:center;padding:4px 6px;margin-bottom:2px;border-radius:2px;white-space:nowrap}
+.ev>*{overflow:hidden;text-overflow:ellipsis}
+.evh{margin:0 6px;padding:6px 6px;font-family:"Segoe UI";font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);border-radius:0}
+.feed .ev{margin-left:0;margin-right:0}
+.ev.spawn{background:var(--spawn)}.ev.gone{background:var(--gone)}.ev.harvest{background:var(--harv)}
+.ev .ty{font-weight:700}.ev.spawn .ty{color:#58e07a}.ev.gone .ty{color:#ff5d5d}.ev.harvest .ty{color:#ffab4a}
+.ev .num{text-align:right}
+.ev.new{animation:flash 1.6s ease-out}
+@keyframes flash{from{filter:brightness(1.9)}to{filter:none}}
+.empty{color:var(--dim);padding:24px;text-align:center;font-family:"Segoe UI"}
+/* réserve */
+.res{align-items:center;padding:12px 12px;gap:6px}
+.res img{width:92px;height:92px;object-fit:contain;flex:0 0 auto}
+.res .big{font-size:17px;font-weight:700}
+.res .line{font-size:14px;font-weight:600}
+.res hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
+.btns{display:flex;gap:5px;width:100%;margin-top:auto}
+.btn{flex:1;background:#22272c;border:1px solid var(--line);border-radius:4px;padding:8px;cursor:pointer;font-weight:600}
+.btn:hover{background:#2a3036}
+select.btn{appearance:none;text-align:center}
+.status{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:5px}
+.dot{width:7px;height:7px;border-radius:50%;background:#555}.dot.on{background:#3ad07a;box-shadow:0 0 5px #3ad07a}
+/* onglets */
+.tabs{display:flex;gap:6px;overflow-x:auto;align-items:center;border-bottom:1px solid var(--line);padding-bottom:6px}
+.tabs::-webkit-scrollbar{height:5px}.tabs::-webkit-scrollbar-thumb{background:#353b41}
+.tab{background:#1c2024;border:1px solid var(--line);border-radius:3px;padding:5px 12px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.tab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tab small{font-weight:600;font-size:11px;color:var(--dia)}.tab.on small{color:var(--on-accent);opacity:.85}
+/* bas */
+.bottom{display:grid;grid-template-columns:170px 490px 1fr;gap:8px;min-height:0}
+.ghead{background:var(--accent);color:var(--on-accent);font-weight:700;padding:6px 10px}
+.ihead{padding:6px 10px;font-weight:700;border-bottom:1px solid var(--line)}
+.grp{padding:6px 10px;margin:3px 6px;border:1px solid var(--line);border-radius:3px;cursor:pointer;display:flex;justify-content:space-between;background:#1a1e22}
+.grp.on{border-color:var(--accent);background:var(--accent-bg)}
+.grp .mk{display:flex;gap:3px;align-items:center}.grp .mk .medal{width:14px;height:14px}.grp .mk b{font-size:14px;line-height:1}
+.cnt{display:flex;flex-direction:column;gap:4px;margin-top:6px}.cnt div{border:1px solid var(--line);border-radius:3px;padding:5px 10px;background:#1a1e22}
+.gfoot{margin-top:auto;padding:8px 10px;border-top:1px solid var(--line);color:var(--muted)}
+.ind{display:grid;grid-template-columns:16px 150px 78px 60px 20px 14px 1fr;gap:6px;align-items:center;padding:5px 10px;border-bottom:1px solid #22272b}
+.ind .w,.ind .t{color:#cfd5da}
+.ind .fu{font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.medal{width:16px;height:16px;display:block}
+/* panneau droit bas */
+.ptabs{display:flex;border-bottom:1px solid var(--line)}
+.ptabs button{flex:1;background:none;border:none;padding:8px;color:var(--muted);font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+.ptabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:8px 10px}
+.stat .v{font-size:20px;font-weight:700}.stat .k{color:var(--muted);font-size:12px}
+.krow{display:grid;grid-template-columns:22px 1fr 1fr 80px 190px 22px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid #22272b}
+.krow .s{color:var(--muted);font-size:12px}
+.krow .x{background:none;border:none;color:var(--dim);cursor:pointer;visibility:hidden}.krow:hover .x{visibility:visible}
+.best{display:grid;grid-template-columns:22px 1fr 16px 160px 70px 22px 1fr;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid #22272b;cursor:pointer}
+.best:hover{background:#1c2125}
+.tools{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line);margin-top:auto}
+.tools button{background:#22272c;border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#24303a;border:1px solid #3b4b56;border-radius:6px;padding:9px 16px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* mode compact */
+.cbtn{margin-left:auto;background:#22272c;border:1px solid var(--line);border-radius:4px;padding:3px 10px;cursor:pointer;font-size:12px;color:var(--text)}
+.cbtn:hover{background:#2a3036}
+.cres{display:none;color:var(--muted);font-size:12px;margin-left:auto}
+body.compact .app{display:block;padding:0;height:100vh}
+body.compact .top{display:block;height:100vh}
+body.compact .top>.box:not(.feedbox),body.compact .tabs,body.compact .bottom,body.compact .feedhead .grow,body.compact .feedtop .lg{display:none}
+body.compact .feedbox{height:100vh;border:0;border-radius:0}
+body.compact .feedtop{padding:6px 8px 2px;gap:8px}
+body.compact .cres{display:block}
+body.compact .cbtn{margin-left:8px}
+body.compact .feedhead{padding:3px 8px;gap:8px;justify-content:flex-end}
+body.compact .feedhead label{font-size:11px}
+.lvs{display:none}
+body.compact .lvn{display:none}
+body.compact .lvs{display:inline}
+body.compact .ev{grid-template-columns:60px 48px 12px minmax(80px,1fr) 58px 58px 44px 18px minmax(60px,.8fr);gap:5px;font-size:12px;padding:3px 5px}
+body.compact .evh{font-size:10.5px;padding:4px 5px}
+body.compact .feed{padding:2px 4px}
+
+/* écran statistiques */
+#statsView{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;flex-direction:column}
+#statsView[hidden]{display:none}
+.sthead{display:flex;align-items:center;gap:16px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.sthead h2{margin:0;font-size:18px}
+.seg{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:#1c2024;border:0;border-right:1px solid var(--line);padding:7px 14px;cursor:pointer;color:var(--muted);font-weight:600}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.stbody{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.stbody>*{flex-shrink:0}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi .v{font-size:26px;font-weight:700;line-height:1.1}
+.kpi .k{color:var(--muted);font-size:12px;margin-top:2px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;min-height:0}
+.card h3{margin:0;font-size:15px}
+.card .sub{color:var(--muted);font-size:12px;margin:2px 0 10px}
+.hbars{max-height:420px;padding-right:6px}
+.hb{display:grid;grid-template-columns:190px 1fr 44px;align-items:center;gap:10px;padding:3px 0}
+.hb .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.hb .l img,.hb .l svg{width:20px;height:20px;flex:none}
+.hb .track{height:14px;position:relative}
+.hb .bar{height:14px;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.hb .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.hb:hover .bar{filter:brightness(1.2)}
+.nodata{color:var(--dim);padding:20px;text-align:center}
+.stable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.stable th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-weight:700}
+.stable th:first-child,.stable td:first-child{text-align:left}
+.stable td{padding:6px 8px;border-bottom:1px solid #22272b;text-align:right}
+.stable .pc{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.stable .mini{width:90px;height:8px;background:#262b30;border-radius:4px;overflow:hidden}
+.stable .mini i{display:block;height:100%;background:var(--accent)}
+.stable th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+.stable th.sortable:hover{color:var(--text,#e6e6e6)}
+.stable th.sortable.on{color:var(--accent)}
+.stable th .arr{font-size:10px}
+/* fenêtres (paramètres, résumé) */
+.modal{position:fixed;inset:0;background:rgba(5,7,9,.72);z-index:50;display:flex;align-items:center;justify-content:center}
+.modal[hidden]{display:none}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;max-height:92vh;min-width:420px}
+.dlg .dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dlg .dh h3{margin:0;font-size:17px}
+.dlg .dh .x{margin-left:auto;background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:2px 6px}
+.dlg .db{padding:16px 18px;overflow:auto}
+.dlg .df{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.dlg .df .btn{flex:0 0 auto;padding:8px 16px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.pri:hover{filter:brightness(1.08);background:var(--accent)}
+.opt{margin-bottom:18px}
+.opt>b{display:block;margin-bottom:8px;font-size:14px}
+.choices{display:flex;flex-direction:column;gap:6px}
+.choice{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer;background:#1a1e22}
+.choice.on{border-color:var(--accent);background:var(--accent-bg)}
+.choice input{margin-top:3px;accent-color:var(--accent)}
+.choice small{display:block;color:var(--muted);font-size:12px}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg2 button{background:#1c2024;border:0;border-right:1px solid var(--line);padding:8px 18px;cursor:pointer;color:var(--muted);font-weight:600}
+.seg2 button:last-child{border-right:0}
+.seg2 button.on{background:var(--accent);color:var(--on-accent)}
+.note{color:var(--dim);font-size:12px;margin-top:6px}
+.gear{margin-left:auto}
+.gear.upd::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#58e07a;margin-left:6px;vertical-align:1px}
+.about{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.aname{font-weight:700;font-size:15px}
+.notes{background:#14171a;border:1px solid var(--line);border-radius:6px;padding:10px 14px;max-height:300px;overflow:auto;line-height:1.5}
+.notes ul{margin:4px 0;padding-left:18px}
+.notes h5{margin:8px 0 4px;font-size:13px;color:var(--accent)}
+.pbar{height:8px;background:#22272c;border-radius:4px;overflow:hidden;margin-top:12px}
+.pbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.sfilters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.sfilters select.btn{flex:0 0 auto;padding:5px 8px;text-align:left;max-width:240px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:12px;padding:3px 10px;cursor:pointer;color:var(--muted);font-size:12px;background:#1a1e22}
+.chip input{display:none}
+.chip.on{border-color:var(--accent);background:var(--accent-bg);color:var(--text)}
+.shead{padding:6px 12px;color:var(--muted)}
+.srow{display:grid;grid-template-columns:90px 22px 1fr 16px 150px 70px 22px 1fr 100px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid #22272b;cursor:pointer}
+.srow:hover{background:#1c2125}
+.srow>span,.rrow>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.srow .s,.rrow .s{color:var(--muted);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rrow{display:grid;grid-template-columns:22px 1fr 22px 100px 1fr 100px 1.3fr;gap:10px;align-items:center;padding:6px 8px;border-bottom:1px solid #22272b}
+.recb{font-size:12px;color:var(--on-accent);background:var(--accent);border-radius:10px;padding:2px 8px}
+.kbd kbd,#hotCombo kbd{background:#22272c;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 7px;font-family:inherit;font-size:12px}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.th{display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 6px;border:1px solid var(--line);border-radius:6px;background:#1a1e22;cursor:pointer;font-size:12px;color:var(--muted)}
+.th i{width:34px;height:14px;border-radius:4px;display:block}
+.th.on{border-color:var(--accent);background:var(--accent-bg);color:var(--text)}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.setrow.chk{cursor:pointer}
+.setrow.off{opacity:.45}
+.setrow input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.setrow input[type=range]{width:220px;accent-color:var(--accent)}
+.opt{padding-bottom:14px;border-bottom:1px solid #22272b}
+.opt:last-child{border-bottom:0}
+body.h12 .ev{grid-template-columns:92px 172px 18px minmax(120px,1fr) 78px 84px 60px 22px minmax(90px,1.1fr)}
+body.h12.compact .ev{grid-template-columns:80px 48px 12px minmax(80px,1fr) 58px 58px 44px 18px minmax(60px,.8fr)}
+body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
+/* résumé de session */
+.sum{width:760px}
+.sum .meta{color:var(--muted);font-size:13px}
+.sum .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.sum .kp div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.sum .kp b{display:block;font-size:24px;line-height:1.1}
+.sum .kp span{color:var(--muted);font-size:12px}
+.sum h4{margin:14px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.sum .bestk{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.sum .bestk img,.sum .bestk svg{width:44px;height:44px}
+.sum .spl{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}
+.sum .spl div{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #22272b}
+.sum .spl img,.sum .spl svg{width:20px;height:20px}
+.sum .spl .n{margin-left:auto;font-weight:700}
+.sum .wl div{display:grid;grid-template-columns:1fr 70px 80px 70px;gap:8px;padding:4px 0;border-bottom:1px solid #22272b}
+.sum .wl div span:not(:first-child){text-align:right}
+.ask{width:440px}
+.sessrow{display:grid;grid-template-columns:150px 90px 1fr 130px 60px 1.2fr;white-space:nowrap;gap:10px;align-items:center;padding:7px 8px;border-bottom:1px solid #22272b;cursor:pointer}
+.sessrow:hover{background:#1c2125}
+.sessrow.live{color:#8fe39f}
+.sessrow .s{color:var(--muted);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tip{position:fixed;pointer-events:none;background:#24303a;border:1px solid #3b4b56;border-radius:6px;padding:6px 10px;font-size:12px;z-index:40;display:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="box sp" id="spCard"></div>
+    <div class="box"><h4 data-t="needZones"></h4><div class="nz scroll" id="nz"></div></div>
+    <div class="box feedbox">
+      <div class="feedtop">
+        <b data-t="liveFeed"></b>
+        <span class="lg"><i style="background:#58e07a"></i><span data-t="spawned"></span></span>
+        <span class="lg" data-tt="goneTip"><i style="background:#ff5d5d"></i><span data-t="gone"></span></span>
+        <span class="lg"><i style="background:#ffab4a"></i><span data-t="killedByYou"></span></span>
+        <span class="cres" id="cRes"></span>
+        <button class="cbtn" id="compactBtn" data-tt="compactTip"></button>
+      </div>
+      <div class="feedhead">
+        <span class="grow" id="feedTitle"></span>
+        <label><input type="checkbox" id="fGold"><span data-t="fGold"></span></label>
+        <label><input type="checkbox" id="fRare"><span data-t="fRare"></span></label>
+        <label><input type="checkbox" id="fSp"><span data-t="fSp"></span></label>
+        <label><input type="checkbox" id="fSpawn"><span data-t="fSpawn"></span></label>
+      </div>
+      <div class="ev evh"><span data-t="cTime"></span><span><span class="lvn" data-t="cLevel"></span><span class="lvs" data-t="lvlShort"></span></span><span></span><span data-t="cSpecies"></span><span data-t="cStatus"></span><span class="num"><span class="lvn" id="hWeight"></span><span class="lvs" id="hWeightS"></span></span><span class="num">TR</span><span></span><span data-t="cFur"></span></div>
+      <div class="feed scroll" id="feed"></div>
+    </div>
+    <div class="box res" id="resBox"></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="bottom">
+    <div class="box"><div class="ghead" data-t="groups"></div><div class="scroll" id="groups" style="flex:1"></div><div class="gfoot" id="loners"></div></div>
+    <div class="box"><div class="ihead" id="indHead"></div><div class="scroll" id="inds" style="flex:1"></div></div>
+    <div class="box">
+      <div class="ptabs"><button data-p="best" class="on" data-t="bestTab"></button><button data-p="kills" data-t="killsTab"></button><button data-p="search">🔍 <span data-t="searchTab"></span></button></div>
+      <div class="scroll" id="panel" style="flex:1"></div>
+      <div class="tools"><button id="impBtn" data-t="import"></button><button id="expBtn" data-t="export"></button><button id="clrBtn" data-t="clearFeed"></button><button id="setBtn" class="gear">⚙ <span data-t="settings"></span></button><input type="file" id="impFile" accept=".json" hidden></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div id="statsView" hidden>
+  <div class="sthead">
+    <button class="btn" id="statsBack" style="flex:0 0 auto">← <span data-t="back"></span></button>
+    <h2 data-t="statistics"></h2>
+    <div class="seg" id="periods">
+      <button data-p="day" data-t="pDay"></button><button data-p="week" class="on" data-t="pWeek"></button><button data-p="month" data-t="pMonth"></button><button data-p="all" data-t="pAll"></button>
+    </div>
+  </div>
+  <div class="stbody">
+    <div class="kpis" id="kpis"></div>
+    <div class="charts">
+      <section class="card"><h3 data-t="animHarvested"></h3><div class="sub" id="animSub"></div><div class="hbars scroll" id="animChart"></div></section>
+      <section class="card"><h3 data-t="weaponsUsed"></h3><div class="sub" id="wpnSub"></div><div class="hbars scroll" id="wpnChart"></div></section>
+    </div>
+    <section class="card"><h3>🏆 <span data-t="records"></span></h3><div class="sub" id="recSub"></div><div class="scroll" id="recList" style="max-height:360px"></div></section>
+    <section class="card"><h3 data-t="sessions"></h3><div class="sub" id="sessSub"></div><div class="scroll" id="sessList" style="max-height:360px"></div></section>
+    <section class="card"><h3 data-t="shotStats"></h3><div class="sub" id="shotSub"></div><div class="scroll" id="shotTable"></div></section>
+  </div>
+</div>
+<div class="modal" id="setModal" hidden>
+  <div class="dlg" style="width:560px">
+    <div class="dh"><h3>⚙ <span data-t="settings"></span></h3><button class="x" data-close>✕</button></div>
+    <div class="db">
+      <div class="opt"><b data-t="language"></b><div class="seg2" id="langSeg"><button data-l="fr">Français</button><button data-l="en">English</button></div>
+        <div class="note" data-t="langNote"></div></div>
+      <div class="opt"><b data-t="theme"></b><div class="themes" id="themeList"></div></div>
+      <div class="opt"><b data-t="sumOpt"></b><div class="choices" id="sumChoices"></div></div>
+      <div class="opt"><b data-t="units"></b>
+        <div class="setrow"><span data-t="weightL"></span><div class="seg2" id="segWeight"><button data-v="kg">kg</button><button data-v="lb">lb</button></div></div>
+        <div class="setrow"><span data-t="distL"></span><div class="seg2" id="segDist"><button data-v="m" data-t="meters"></button><button data-v="yd" data-t="yards"></button></div></div></div>
+      <div class="opt"><b data-t="clockFmt"></b><div class="seg2" id="segClock"><button data-v="24">24 h · 20:30</button><button data-v="12">12 h · 8:30 PM</button></div></div>
+      <div class="opt"><b data-t="compactOpt"></b>
+        <label class="setrow chk"><span data-t="compactTop"></span><input type="checkbox" id="cTop"></label>
+        <div class="setrow"><span><span data-t="opacity"></span> <b id="vAlpha"></b></span><input type="range" id="cAlpha" min="40" max="100" step="5"></div>
+        <div class="setrow"><span><span data-t="textSize"></span> <b id="vZoom"></b></span><input type="range" id="cZoom" min="80" max="150" step="10"></div>
+        <div class="note" data-t="compactNote"></div></div>
+      <div class="opt" id="optStart"><b data-t="startup"></b>
+        <label class="setrow chk"><span data-t="autostart"></span><input type="checkbox" id="cAuto"></label>
+        <label class="setrow chk" id="rowOpen"><span data-t="openOnGame"></span><input type="checkbox" id="cOpen"></label>
+        <div class="note" data-t="autostartNote"></div></div>
+      <div class="opt" id="optHotkey"><b data-t="hotkeyT"></b>
+        <label class="setrow chk"><span data-t="hotkeyOn"></span><input type="checkbox" id="cHot"></label>
+        <div class="setrow" id="rowHot"><span class="kbd" id="hotCombo"></span><button class="btn" id="hotEdit" style="flex:0 0 auto" data-t="change"></button></div>
+        <div class="note" id="hotMsg"></div>
+        <div class="note" data-t="hotkeyNote"></div></div>
+      <div class="opt" id="optAbout"><b data-t="about"></b>
+        <div class="about"><div><div class="aname">COTW Tracker <span id="aVer"></span></div><div class="note" id="aCred"></div></div></div>
+        <div class="setrow"><span id="updLine" class="note" style="margin:0"></span><button class="btn" id="updCheck" style="flex:0 0 auto" data-t="checkUpd"></button></div>
+        <label class="setrow chk"><span data-t="autoUpd"></span><input type="checkbox" id="cUpd"></label>
+        <div class="setrow" style="justify-content:flex-start;gap:8px"><button class="btn" id="openRel" style="flex:0 0 auto" data-t="changelog"></button><button class="btn" id="openRepo" style="flex:0 0 auto" data-t="projectPage"></button></div></div>
+    </div>
+    <div class="df"><button class="btn pri" data-close data-t="close"></button></div>
+  </div>
+</div>
+<div class="modal" id="updModal" hidden>
+  <div class="dlg" style="width:560px">
+    <div class="dh"><h3 id="updTitle"></h3><button class="x" data-close>✕</button></div>
+    <div class="db"><div class="note" id="updSub" style="margin:0 0 10px"></div><div class="notes" id="updNotes"></div>
+      <div class="pbar" id="updBar" hidden><i></i></div><div class="note" id="updState"></div></div>
+    <div class="df" id="updBtns"><button class="btn" data-close data-t="later"></button><button class="btn pri" id="updGo" data-t="updateNow"></button></div>
+  </div>
+</div>
+<div class="modal" id="askModal" hidden>
+  <div class="dlg ask">
+    <div class="dh"><h3 data-t="sessEnded"></h3></div>
+    <div class="db" id="askBody"></div>
+    <div class="df"><button class="btn" id="askLater" data-t="later"></button><button class="btn pri" id="askShow" data-t="showSummary"></button></div>
+  </div>
+</div>
+<div class="modal" id="sumModal" hidden>
+  <div class="dlg sum">
+    <div class="dh"><h3 data-t="sessSummary"></h3><button class="x" data-close>✕</button></div>
+    <div class="db" id="sumBody"></div>
+    <div class="df"><button class="btn" id="sumCopy">📋 <span data-t="copyImg"></span></button><button class="btn" id="sumSave">💾 <span data-t="saveImg"></span></button><button class="btn pri" data-close data-t="close"></button></div>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+"use strict";
+/* ---------- langue ---------- */
+const K = {
+  needZones: ["Zones de besoin", "Need zones"], liveFeed: ["Fil en direct", "Live feed"],
+  spawned: ["Apparu", "Spawned"], gone: ["Disparu", "Despawned"], harvest: ["Abattu", "Killed"], killedByYou: ["Abattu par toi", "Killed by you"],
+  goneTip: ["Retiré de la réserve sans que tu l'aies tiré (renouvellement par le jeu ou autre joueur)", "Removed from the reserve without you shooting it (game respawn or another player)"],
+  compactTip: ["Petite fenêtre toujours au premier plan avec seulement le fil", "Small always-on-top window showing only the feed"],
+  compact: ["⧉ Mode compact", "⧉ Compact mode"], expand: ["⤢ Agrandir", "⤢ Expand"],
+  fGold: ["Or et +", "Gold & up"], fRare: ["Rares", "Rare"], fSp: ["Cette espèce", "This species"], fSpawn: ["Apparitions seules", "Spawns only"],
+  cTime: ["Heure", "Time"], cLevel: ["Niveau", "Level"], lvlShort: ["Niv.", "Lvl"], cSpecies: ["Espèce", "Species"], cStatus: ["Statut", "Status"], cWeightL: ["Poids", "Weight"], cFur: ["Fourrure", "Fur"],
+  groups: ["Groupes", "Groups"], bestTab: ["Meilleurs animaux de la réserve", "Best animals on the reserve"], killsTab: ["Tableau de chasse", "Harvest log"],
+  import: ["Importer des prélèvements", "Import harvests"], export: ["Exporter", "Export"], clearFeed: ["Vider le fil", "Clear feed"], settings: ["Paramètres", "Settings"],
+  back: ["Retour", "Back"], statistics: ["Statistiques", "Statistics"], pDay: ["Aujourd'hui", "Today"], pWeek: ["Cette semaine", "This week"], pMonth: ["Ce mois", "This month"], pAll: ["Au total", "All time"],
+  animHarvested: ["Animaux chassés", "Animals harvested"], weaponsUsed: ["Armes utilisées", "Weapons used"], shotStats: ["Stats de tir par arme", "Shooting stats by weapon"], sessions: ["Sessions de chasse", "Hunting sessions"],
+  language: ["Langue", "Language"], langNote: ["Change aussi les noms des animaux, des fourrures et des réserves.", "Also changes animal, fur and reserve names."],
+  sumOpt: ["Résumé de fin de session", "End-of-session summary"], close: ["Fermer", "Close"],
+  sumAuto: ["Automatique", "Automatic"], sumAutoD: ["Le résumé s'ouvre dès que tu fermes le jeu.", "The summary opens as soon as you close the game."],
+  sumAsk: ["Demander à chaque fois", "Ask every time"], sumAskD: ["Le tracker te demande si tu veux voir le résumé.", "The tracker asks whether you want to see the summary."],
+  sumNever: ["Jamais", "Never"], sumNeverD: ["Rien ne s'ouvre. Les sessions restent consultables dans Statistiques.", "Nothing opens. Sessions remain available in Statistics."],
+  sessEnded: ["Session terminée", "Session ended"], later: ["Plus tard", "Later"], showSummary: ["Voir le résumé", "Show summary"], sessSummary: ["Résumé de session", "Session summary"],
+  theme: ["Thème", "Theme"],
+  about: ["À propos", "About"], credits: [c => `Créé par ${c}`, c => `Made by ${c}`], checkUpd: ["Vérifier les mises à jour", "Check for updates"],
+  autoUpd: ["Vérifier automatiquement au démarrage", "Check automatically at startup"], changelog: ["Journal des modifications", "Changelog"], projectPage: ["Page du projet", "Project page"],
+  upToDate: [v => `✔ Tu as la dernière version (v${v}).`, v => `✔ You have the latest version (v${v}).`], checking: ["Vérification…", "Checking…"],
+  updAvail: [v => `Mise à jour disponible : v${v}`, v => `Update available: v${v}`], updOffline: ["Impossible de joindre GitHub (pas de connexion ?).", "Can't reach GitHub (no connection?)."],
+  updNoRel: ["Aucune version publiée pour le moment.", "No version published yet."], updErr: [e => `Erreur : ${e}`, e => `Error: ${e}`],
+  updSub: [(c, l, d) => `Ta version : v${c} → nouvelle version : v${l}${d ? " · " + d : ""}`, (c, l, d) => `Your version: v${c} → new version: v${l}${d ? " · " + d : ""}`],
+  updateNow: ["Mettre à jour maintenant", "Update now"], updDl: [p => `Téléchargement… ${p} %`, p => `Downloading… ${p}%`], updInst: ["Installation…", "Installing…"],
+  updRestart: ["Redémarrage du tracker…", "Restarting the tracker…"], updDone: [v => `Mis à jour en v${v} — nouveautés`, v => `Updated to v${v} — what's new`],
+  updWhatsNew: ["Voici ce qui change dans cette version :", "Here's what changed in this version:"],
+  searchTab: ["Recherche", "Search"], records: ["Records personnels", "Personal records"],
+  recSub: [n => `Ton meilleur trophée pour chacune des ${n} espèces que tu as prélevées · tous temps`, n => `Your best trophy for each of the ${n} species you've harvested · all time`],
+  noRecord: ["Aucun prélèvement enregistré.", "No harvests recorded."], recordL: ["Record", "Record"], newRecord: ["Nouveau record !", "New record!"],
+  newRecords: ["Nouveaux records", "New records"], prevBest: [x => `ancien : ${x}`, x => `previous: ${x}`],
+  allSpecies: ["Toutes les espèces", "All species"], anySex: ["Mâles et femelles", "Males and females"], males: ["Mâles", "Males"], females: ["Femelles", "Females"],
+  anyFur: ["Toutes les fourrures", "All furs"], critGO: ["Great One", "Great One"], critDia: ["Diamant", "Diamond"], critGold: ["Or", "Gold"],
+  critVR: ["Très rare", "Very rare"], critR: ["Rare", "Rare"],
+  searchHead: [(n, r) => `${n} animal(aux) trouvé(s) dans ${r} réserve(s)`, (n, r) => `${n} animal(s) found in ${r} reserve(s)`],
+  searchMore: [n => ` · les ${n} meilleurs affichés`, n => ` · best ${n} shown`],
+  searchNone: ["Aucun animal ne correspond. Essaie d'autres critères.", "No animal matches. Try other filters."],
+  searchHint: ["Cherche dans toutes tes réserves. Les réserves jamais visitées n'ont pas encore de population. Clique sur une ligne pour l'afficher.", "Searches all your reserves. Reserves you never visited have no population yet. Click a row to open it."],
+  solo: ["solitaire", "solitary"], inGroup: [n => `groupe de ${n}`, n => `group of ${n}`],
+  hotkeyT: ["Raccourci clavier", "Keyboard shortcut"], hotkeyOn: ["Activer le raccourci", "Enable the shortcut"], change: ["Modifier", "Change"],
+  hotkeyNote: ["Marche même en jeu : affiche ou cache la petite fenêtre du mode compact. Combinaisons possibles : deux touches parmi Ctrl, Alt, Maj + une lettre ou un chiffre, ou une touche + F1 à F12.", "Works in game: shows or hides the small compact window. Allowed: two of Ctrl, Alt, Shift + a letter or digit, or one of them + F1 to F12."],
+  hotPress: ["Appuie sur la nouvelle combinaison… (Échap pour annuler)", "Press the new combination… (Esc to cancel)"],
+  hotErrKey: ["Touche non permise : utilise une lettre, un chiffre ou F1 à F12.", "Key not allowed: use a letter, a digit or F1 to F12."],
+  hotErrMods: ["Il faut deux touches parmi Ctrl, Alt et Maj (ou une seule avec F1 à F12).", "Use two of Ctrl, Alt and Shift (or one with F1 to F12)."],
+  hotErrDanger: ["F4 est refusée : Alt+F4 ferme les fenêtres.", "F4 is not allowed: Alt+F4 closes windows."],
+  hotErrAltGr: ["Refusée : Ctrl+Alt + chiffre ou E sert à écrire @ # { [ € (AltGr).", "Not allowed: Ctrl+Alt + digit or E types @ # { [ € (AltGr)."],
+  hotBusy: ["Cette combinaison est déjà utilisée par une autre application. Choisis-en une autre.", "This combination is already used by another app. Pick another one."],
+  hotOk: ["Raccourci enregistré.", "Shortcut saved."],
+  units: ["Unités", "Units"], weightL: ["Poids", "Weight"], distL: ["Distance", "Distance"], meters: ["mètres", "meters"], yards: ["yards", "yards"],
+  clockFmt: ["Format de l'heure", "Time format"], compactOpt: ["Mode compact", "Compact mode"], compactTop: ["Toujours au premier plan", "Always on top"],
+  opacity: ["Opacité", "Opacity"], textSize: ["Taille du texte", "Text size"],
+  compactNote: ["Pour voir la fenêtre par-dessus le jeu, mets le jeu en « fenêtré plein écran » dans ses options d'affichage.", "To see the window over the game, set the game to “borderless window” in its display options."],
+  startup: ["Démarrage", "Startup"], autostart: ["Lancer avec Windows", "Start with Windows"], openOnGame: ["Ouvrir la fenêtre quand le jeu se lance", "Open the window when the game starts"],
+  autostartNote: ["Le tracker démarre caché près de l'horloge (icône dans la zone de notification). Fermer la fenêtre (✕) le renvoie là-bas ; clic droit sur l'icône → Quitter pour l'arrêter.", "The tracker starts hidden next to the clock (notification area icon). Closing the window (✕) sends it back there; right-click the icon → Quit to stop it."],
+  weightIn: [u => `poids en ${u}`, u => `weight in ${u}`],
+  copyImg: ["Copier l'image", "Copy image"], saveImg: ["Enregistrer l'image", "Save image"],
+  follow: ["Suivre la réserve actuelle", "Follow current reserve"], noReserve: ["Aucune réserve détectée", "No reserve detected"], animals: ["Animaux", "Animals"],
+  gameTime: ["Heure en jeu", "In-game time"], streak: ["Série de prélèvements", "Harvest streak"], unrec: ["Non récupérés", "Unrecovered"],
+  noSaves: ["Sauvegardes introuvables : lance le jeu une fois", "Saves not found: launch the game once"],
+  stLive: ["Suivi en direct", "Live tracking"], stNoDir: ["Dossier de sauvegarde introuvable", "Save folder not found"],
+  noData: ["Aucune donnée", "No data"], cls: ["Classe", "Class"], levels: ["Niveaux", "Levels"], killedN: [n => `${n} abattu${n > 1 ? "s" : ""}`, n => `${n} killed`],
+  diamonds: ["Diamants", "Diamonds"], vrareFurs: ["Fourrures très rares", "Very rare furs"], rareFurs: ["Fourrures rares", "Rare furs"], furs: ["Fourrures", "Furs"],
+  vrareFur: ["Fourrure très rare", "Very rare fur"], rareFur: ["Fourrure rare", "Rare fur"],
+  feed: ["Se nourrir", "Feeding"], drink: ["Boire", "Drinking"], rest: ["Se reposer", "Resting"], nzLegend: ["🍃 manger · 💧 boire · 🛏 repos", "🍃 feed · 💧 drink · 🛏 rest"],
+  zonesFound: ["Zones découvertes", "Zones discovered"],
+  reading: [(f, w) => `Analyse du fichier "${f}" (modifié ${w})`, (f, w) => `Reading "${f}" (modified ${w})`],
+  todayAt: ["aujourd'hui à ", "today at "], onDate: ["le ", "on "], never: ["jamais", "never"], waiting: ["En attente du jeu…", "Waiting for the game…"],
+  feedEmpty: ["Les apparitions et disparitions s'afficheront ici en temps réel pendant que tu joues.", "Spawns and despawns will appear here in real time while you play."],
+  feedNone: ["Pas d'évènement enregistré pour cette réserve.", "No events recorded for this reserve."],
+  groupOf: [n => `Groupe de ${n}`, n => `Group of ${n}`], noGroup: ["Aucun groupe", "No groups"], loners: ["Solitaires", "Solitary"],
+  allInd: ["Tous les individus", "All individuals"], nAnimals: [n => `${n} animaux`, n => `${n} animals`], nGold: [n => `${n} or`, n => `${n} gold`],
+  bestHead: [n => `Diamants, Great Ones et fourrures très rares vivant en ce moment sur la réserve (${n})`, n => `Diamonds, Great Ones and very rare furs currently alive on the reserve (${n})`],
+  bestNone: ["Rien d'exceptionnel sur cette réserve pour le moment.", "Nothing exceptional on this reserve right now."],
+  killedTotal: ["abattus au total", "harvested in total"], today: ["aujourd'hui", "today"], diamondsL: ["diamants", "diamonds"], goldL: ["or", "gold"], pts: ["pts", "pts"], remove: ["Retirer", "Remove"],
+  imported: [n => `${n} prélèvement(s) importé(s)`, n => `${n} harvest(s) imported`], badFile: ["Fichier invalide", "Invalid file"], confirmClear: ["Vider le fil des apparitions ?", "Clear the spawn feed?"],
+  statsNA: ["Statistiques indisponibles.", "Statistics unavailable."],
+  lDay: ["aujourd'hui", "today"], lWeek: ["cette semaine", "this week"], lMonth: ["ce mois-ci", "this month"], lAll: ["au total", "in total"], recorded: ["enregistré", "recorded"], recordedF: ["enregistrée", "recorded"],
+  harvestsL: [l => `prélèvements ${l}`, l => `harvests ${l}`], nHarvests: [(n, l) => `${n} prélèvements ${l}`, (n, l) => `${n} harvests ${l}`],
+  diffSpecies: ["espèces différentes", "different species"], diaTrophies: ["trophées diamant", "diamond trophies"], goldTrophies: ["trophées or", "gold trophies"], accuracy: ["précision de tir", "shooting accuracy"],
+  firstHarvest: [(d, n) => `Premier prélèvement enregistré le ${d} · ${n} prélèvements`, (d, n) => `First harvest recorded on ${d} · ${n} harvests`],
+  harvestedU: ["prélevé(s)", "harvested"], noHarvest: [x => `Aucun prélèvement ${x}.`, x => `No harvests ${x}.`],
+  wpnAll: ["Chiffres enregistrés par le jeu depuis le début de ta partie", "Figures recorded by the game since you started playing"],
+  wpnPeriod: [(l, d) => `Animaux tués avec chaque arme ${l} · suivi depuis le ${d}`, (l, d) => `Animals killed with each weapon ${l} · tracked since ${d}`],
+  nShots: [n => `${n} tirs`, n => `${n} shots`], killsU: ["animal(aux) tué(s)", "kill(s)"], noWpn: ["Aucune donnée d'arme.", "No weapon data."],
+  noKillP: [l => `Aucun animal tué ${l}.<br>Les armes sont comptées pendant que le tracker est ouvert.`, l => `No kills ${l}.<br>Weapons are counted while the tracker is open.`],
+  shotAll: ["Depuis le début de ta partie (chiffres du jeu)", "Since you started playing (game figures)"],
+  shotPeriod: [l => `${l} · seulement les tirs faits pendant que le tracker était ouvert`, l => `${l} · only shots fired while the tracker was open`],
+  colWeapon: ["Arme", "Weapon"], colShots: ["Tirs", "Shots"], colAcc: ["Précision", "Accuracy"], colKills: ["Animaux tués", "Kills"], colOne: ["Tués en une balle", "One-shot kills"], colFar: ["Plus long tir vital", "Longest vital shot"],
+  clickSort: ["Cliquer pour trier", "Click to sort"], noShot: [x => `Aucun tir ${x}.`, x => `No shots ${x}.`],
+  sessSub: [n => `${n} session(s) · clique sur une ligne pour voir son résumé · les sessions de moins de 10 min sans prélèvement ne sont pas gardées`, n => `${n} session(s) · click a row to see its summary · sessions under 10 min with no harvest are not kept`],
+  noSess: [l => `Aucune session ${l}.`, l => `No sessions ${l}.`], inProgress: ["En cours", "In progress"], harvestsN: [n => `${n} prélèvement${n > 1 ? "s" : ""}`, n => `${n} harvest${n > 1 ? "s" : ""}`],
+  duration: ["Durée", "Duration"], harvests: ["Prélèvements", "Harvests"], goldN: ["Or", "Gold"], accuracyC: ["Précision", "Accuracy"],
+  bestTrophy: ["Meilleur trophée", "Best trophy"], speciesH: ["Espèces prélevées", "Species harvested"], weaponsH: ["Armes", "Weapons"], mainWeapon: ["Arme principale", "Main weapon"],
+  shotsC: ["Tirs", "Shots"], killsC: ["Tués", "Kills"], record: [(d, w) => `🎯 Nouveau record de tir vital : ${d} (${w})`, (d, w) => `🎯 New vital-shot record: ${d} (${w})`],
+  noKillSess: ["Aucun prélèvement pendant cette session.", "No harvests during this session."], partial: ["début estimé (tracker lancé après le jeu)", "estimated start (tracker started after the game)"],
+  askText: [(d, n) => `Tu as chassé <b>${d}</b> et fait <b>${n}</b>. Veux-tu voir le résumé ?`, (d, n) => `You hunted for <b>${d}</b> and got <b>${n}</b>. Do you want to see the summary?`],
+  copied: ["Image copiée : colle-la dans Discord, WhatsApp…", "Image copied: paste it into Discord, WhatsApp…"], copyFail: ["Copie impossible ici, utilise « Enregistrer l'image »", "Copy not available here, use “Save image”"],
+  savedTo: [p => `Image enregistrée : ${p}`, p => `Image saved: ${p}`], reservesL: ["Réserve", "Reserve"], playingSince: [d => `Session en cours depuis ${d}`, d => `Session in progress for ${d}`],
+};
+const TIERK = {diamond: ["Diamant", "Diamond"], gold: ["Or", "Gold"], silver: ["Argent", "Silver"], bronze: ["Bronze", "Bronze"], none: ["Aucun", "None"], greatone: ["Great One", "Great One"], go: ["Great One", "Great One"]};
+let LANG = "fr";
+const LI = () => LANG === "fr" ? 0 : 1;
+function t(k, ...a) { const e = K[k]; if (!e) return k; const v = e[LI()]; return typeof v === "function" ? v(...a) : v; }
+const LOC = () => LANG === "fr" ? "fr-FR" : "en-GB";
+const nf = (x, d) => Number(x).toLocaleString(LOC(), {minimumFractionDigits: d, maximumFractionDigits: d});
+const lbl = k => t(k) + (LANG === "fr" ? " : " : ": ");
+const pct = x => LANG === "fr" ? `${x} %` : `${x}%`;
+let GN = {};
+const gfr = () => (LANG === "fr" && GN.fr) || null;
+const spN = (k, en) => (gfr() && gfr().sp[k]) || en || (S.v && S.v.names && S.v.names[k]) || (ST.data && ST.data.names && ST.data.names[k]) || k;
+const furN = l => (l && gfr() && gfr().fur[l]) || l || "";
+const resN = (k, en) => (gfr() && gfr().res[k]) || en || "";
+const lvlN = n => ((GN[LANG] && GN[LANG].lvl) || [])[n - 1] || "";
+const tierN = k => (TIERK[k] || [k, k])[LI()];
+const THEMES = [
+  ["orange", "#e8952f", "#1b1206", "Orange chasse", "Hunter orange"], ["lichen", "#8fb339", "#172005", "Vert lichen", "Lichen green"],
+  ["acier", "#5b9bd5", "#0a1d30", "Bleu acier", "Steel blue"], ["cerf", "#d9544f", "#2a0807", "Rouge cerf", "Deer red"],
+  ["amethyste", "#9d7cf0", "#1a1033", "Améthyste", "Amethyst"], ["sarcelle", "#2fb7a4", "#052a25", "Sarcelle", "Teal"],
+  ["sable", "#d6b46a", "#2a2010", "Sable doré", "Golden sand"], ["argent", "#c3cbd1", "#15181b", "Argent", "Silver"]];
+const curTheme = () => THEMES.find(x => x[0] === S.set.theme) || THEMES[0];
+const accentHex = () => curTheme()[1];
+function applyTheme() {
+  const [, a, o] = curTheme();
+  document.documentElement.style.setProperty("--accent", a);
+  document.documentElement.style.setProperty("--on-accent", o);
+}
+function applyStatic() {
+  applyTheme();
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
+  document.querySelectorAll("[data-tt]").forEach(e => e.title = t(e.dataset.tt));
+  $("compactBtn").textContent = t(document.body.classList.contains("compact") ? "expand" : "compact");
+  $("hWeight").textContent = `${t("cWeightL")} (${wu()})`; $("hWeightS").textContent = wu();
+  document.body.classList.toggle("h12", h12());
+  document.body.style.setProperty("--cz", (S.set.compactZoom || 100) / 100);
+}
+
+const S = {v: null, sel: null, grp: null, gtab: {}, res: -1, panel: "best", seenEv: new Set(), first: true, set: {lang: "", summary: "ask"}, shownPending: ""};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const h12 = () => S.set.clock === "12";
+const fmtH = h => {
+  h = ((h % 24) + 24) % 24; const H = Math.floor(h), M = String(Math.floor((h - H) * 60)).padStart(2, "0");
+  return h12() ? `${H % 12 || 12}:${M} ${H < 12 ? "AM" : "PM"}` : String(H).padStart(2, "0") + ":" + M;
+};
+// Créneaux des zones de besoin : « 8 PM - 4 AM » en 12 h pour tenir sur une ligne
+const fmtS = h => {
+  if (!h12()) return fmtH(h);
+  h = ((h % 24) + 24) % 24; const H = Math.floor(h), M = Math.floor((h - H) * 60);
+  return `${H % 12 || 12}${M ? ":" + String(M).padStart(2, "0") : ""} ${H < 12 ? "AM" : "PM"}`;
+};
+const tOpt = sec => h12() ? {hour: "numeric", minute: "2-digit", second: sec ? "2-digit" : undefined, hour12: true} : {hour: "2-digit", minute: "2-digit", second: sec ? "2-digit" : undefined, hour12: false};
+const clock = t => new Date(t).toLocaleTimeString(h12() ? "en-US" : LOC(), tOpt(true));
+const hm = t => new Date(t).toLocaleTimeString(h12() ? "en-US" : LOC(), tOpt(false));
+const wu = () => S.set.weight === "lb" ? "lb" : "kg";
+const wt = (kg, d = 2) => nf(S.set.weight === "lb" ? kg * 2.20462 : kg, d);
+const dist = m => S.set.dist === "yd" ? `${Math.round(m * 1.09361)} yd` : `${Math.round(m)} m`;
+function dur(ms) { const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? `${h} h ${String(m % 60).padStart(2, "0")}` : `${m} min`; }
+function toast(x) { const e = $("toast"); e.textContent = x; e.classList.add("show"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("show"), 3500); }
+
+/* ---------- icônes ---------- */
+const MEDAL = {
+  diamond: `<svg class="medal" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="#3fd0ff"/><path d="M2 9h20M8 3l4 18M16 3l-4 18" stroke="#0b3b4d" stroke-width="1.2" fill="none"/></svg>`,
+  gold: `<svg class="medal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f2c14e"/><path d="M12 5l2 5h5l-4 3 1.6 5L12 15l-4.6 3L9 13 5 10h5z" fill="#7a5410"/></svg>`,
+  silver: `<svg class="medal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#c9d2d8"/><circle cx="12" cy="12" r="5" fill="#7d878d"/></svg>`,
+  bronze: `<svg class="medal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#c98a54"/><circle cx="12" cy="12" r="5" fill="#6d4321"/></svg>`,
+  go: `<svg class="medal" viewBox="0 0 24 24"><path d="M3 18l2-11 5 5 2-8 2 8 5-5 2 11z" fill="#e553e0"/></svg>`,
+};
+MEDAL.greatone = MEDAL.go;
+const NEED = {
+  1: [`<svg viewBox="0 0 24 24"><path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" fill="#6fcf5b"/><path d="M5 19c4-5 7-8 11-11" stroke="#1f4a17" stroke-width="1.6" fill="none"/></svg>`, "feed"],
+  2: [`<svg viewBox="0 0 24 24"><path d="M12 3c4 5 7 9 7 12a7 7 0 01-14 0c0-3 3-7 7-12z" fill="#4aa8ff"/></svg>`, "drink"],
+  3: [`<svg viewBox="0 0 24 24"><path d="M3 18V7h2v6h6V9h7a3 3 0 013 3v6h-2v-3H5v3z" fill="#e8b23a"/><circle cx="8" cy="10.5" r="1.8" fill="#e8b23a"/></svg>`, "rest"],
+};
+function hexIcon(name, size) {
+  const ini = name.split(/[\s-]+/).map(w => w[0]).join("").slice(0, 3).toUpperCase();
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><polygon points="50,4 92,27 92,73 50,96 8,73 8,27" fill="#111" stroke="#d8dde0" stroke-width="5"/><text x="50" y="60" text-anchor="middle" font-size="28" font-weight="700" fill="#e9ecee" font-family="Segoe UI">${esc(ini)}</text></svg>`;
+}
+function spIcon(key, name, cls, size) {
+  return `<img class="${cls}" src="/icons/species/${key}.png" alt="" onerror="this.outerHTML=hexIcon(${JSON.stringify(name).replace(/"/g, "&quot;")},${size})">`;
+}
+
+/* ---------- données ---------- */
+let busy = false, again = false;
+async function refresh() {
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const r = await fetch("/api/state" + (S.res >= 0 ? "?res=" + S.res : ""));
+    S.v = await r.json();
+    try { render(); } catch (e) { console.error(e); }
+    checkPending();
+  } catch (e) { console.error(e); }
+  busy = false;
+  if (again) { again = false; refresh(); }
+}
+function connect() {
+  const es = new EventSource("/api/stream");
+  es.onmessage = () => refresh();
+  es.onerror = () => { es.close(); setTimeout(connect, 1500); };
+}
+
+function species() {
+  const l = ((S.v && S.v.species) || []).slice();
+  return l.sort((a, b) => a.cls - b.cls || spN(a.key, a.name).localeCompare(spN(b.key, b.name), LOC()));
+}
+function selected() {
+  const l = species();
+  return l.find(s => s.key === S.sel) || l[0] || null;
+}
+
+/* ---------- rendu ---------- */
+function render() {
+  const v = S.v;
+  if (!v) return;
+  if (!species().some(s => s.key === S.sel)) { S.sel = species()[0] ? species()[0].key : null; S.grp = null; }
+  renderRes(); renderTabs(); renderSpecies(); renderFeed(); renderGroups(); renderPanel();
+}
+
+function renderRes() {
+  const v = S.v;
+  const opts = `<option value="-1">${t("follow")}</option>` + v.reserves.map(r => `<option value="${r.idx}" ${S.res === r.idx ? "selected" : ""}>${esc(resN(r.key, r.name))}</option>`).join("");
+  const logo = v.reserveKey ? `<img src="/icons/reserves/${v.reserveKey}.png" alt="" onerror="this.style.visibility='hidden'">` : "";
+  const live = v.reserve === v.current;
+  const st = {"Suivi en direct": "stLive", "Dossier de sauvegarde introuvable": "stNoDir"}[v.status];
+  $("resBox").innerHTML = `${logo}
+    <div class="big" style="text-align:center">${esc(v.reserveKey ? resN(v.reserveKey, v.reserveName) : t("noReserve"))}</div>
+    <div class="line">${lbl("animals")}${v.hasPop ? v.total.toLocaleString(LOC()) : "–"}</div>
+    <div class="row3"><span class="dia">💎 ${v.dia}</span><span class="vr">★ ${v.vrare}</span><span class="ra">☆ ${v.rare}</span>${v.go ? `<span class="goc">👑 ${v.go}</span>` : ""}</div>
+    <hr>
+    <div class="line">${lbl("gameTime")}${live ? fmtH(v.gameTime) : "–"}</div>
+    <div class="line">${lbl("streak")}${v.streak}</div>
+    <div class="line">${lbl("unrec")}${v.unharvested}</div>
+    <div class="btns" style="flex-direction:column"><select class="btn" id="resSel" style="width:100%">${opts}</select><button class="btn" id="statsBtn" style="width:100%">📊 ${t("statistics")}</button></div>
+    <div class="status"><span class="dot ${v.saveDir ? "on" : ""}"></span>${esc(v.saveDir ? (st ? t(st) : v.status) : t("noSaves"))}</div>`;
+  $("resSel").onchange = e => { S.res = +e.target.value; S.sel = null; refresh(); };
+  $("statsBtn").onclick = openStats;
+}
+
+function renderTabs() {
+  $("tabs").innerHTML = species().map(s => `<div class="tab ${s.key === S.sel ? "on" : ""}" data-k="${s.key}">${esc(spN(s.key, s.name))}${s.dia ? `<small>💎${s.dia}</small>` : ""}</div>`).join("");
+  $("tabs").querySelectorAll(".tab").forEach(x => x.onclick = () => { S.sel = x.dataset.k; S.grp = null; render(); });
+}
+
+const lvlTxt = n => `${t("lvlShort")} ${n} - ${lvlN(n)}`;
+
+function renderSpecies() {
+  const s = selected();
+  if (!s) { $("spCard").innerHTML = `<div class="empty">${t("noData")}</div>`; $("nz").innerHTML = ""; return; }
+  const name = spN(s.key, s.name);
+  const gks = Object.keys(s.furs).filter(g => s.furs[g].length);
+  const g = gks.includes(S.gtab[s.key]) ? S.gtab[s.key] : "male";
+  const lab = {male: "♂", female: "♀", great_one_male: "👑♂", great_one_female: "👑♀"};
+  const p = f => f.p >= 0.1 ? nf(f.p, 2) : nf(f.p, 3);
+  $("spCard").innerHTML = `${spIcon(s.key, name, "ico", 118)}
+    <div class="nm">${esc(name)}</div>
+    <div class="meta">${t("cls")} ${s.cls} · ${t("levels")} 1-${s.levels}${s.kills ? ` · ${t("killedN", s.kills)}` : ""}</div>
+    <div class="row3"><span class="tot">⚥ ${s.m + s.f}</span><span class="ml">♂ ${s.m}</span><span class="fl">♀ ${s.f}</span></div>
+    ${S.v.records && S.v.records[s.key] ? `<div class="meta" title="${esc(furN(S.v.records[s.key].fur))} · ${new Date(S.v.records[s.key].t * 1000).toLocaleDateString(LOC())}">🏆 ${t("recordL")}${LANG === "fr" ? " : " : ": "}<b style="color:var(--text)">${nf(S.v.records[s.key].score, 1)} ${t("pts")}</b></div>` : ""}
+    <div class="row3"><span class="dia" title="${t("diamonds")}">💎 ${s.dia}</span><span class="vr" title="${t("vrareFurs")}">★ ${s.vrare}</span><span class="ra" title="${t("rareFurs")}">☆ ${s.rare}</span>${s.hasGO ? `<span class="goc" title="Great Ones">👑 ${s.go}</span>` : ""}</div>
+    <div class="furbox"><div class="furhead"><span>${t("furs")}</span><span class="gtabs">${gks.map(k => `<button class="${k === g ? "on" : ""}" data-g="${k}">${lab[k] || k}</button>`).join("")}</span></div>
+      <div class="scroll">${(s.furs[g] || []).map(f => `<div class="fur r${f.r}"><span>${esc(furN(f.label))}</span><span class="p">${p(f)}%</span><span class="n">${f.n || ""}</span></div>`).join("")}</div></div>`;
+  $("spCard").querySelectorAll(".gtabs button").forEach(b => b.onclick = () => { S.gtab[s.key] = b.dataset.g; renderSpecies(); });
+
+  const live = S.v.reserve === S.v.current;
+  const gt = S.v.gameTime;
+  const inSlot = sl => sl.s <= sl.e ? gt >= sl.s && gt < sl.e : gt >= sl.s || gt < sl.e;
+  $("nz").innerHTML = (s.schedule || []).map(sl => `<div class="slot ${live && inSlot(sl) ? "now" : ""}" title="${NEED[sl.t] ? t(NEED[sl.t][1]) : ""}">${NEED[sl.t] ? NEED[sl.t][0] : ""}<span>${fmtS(sl.s)} - ${fmtS(sl.e)}</span></div>`).join("")
+    + `<div class="nzlegend">${t("nzLegend")}</div>`
+    + (live ? `<div class="nzfoot">${lbl("zonesFound")}<b>${s.zones}</b></div>` : "");
+}
+
+function evPass(e) {
+  if ($("fGold").checked && !["gold", "diamond", "go"].includes(e.medal)) return false;
+  if ($("fRare").checked && e.r < 2 && e.medal !== "go") return false;
+  if ($("fSp").checked && e.sp !== S.sel) return false;
+  if ($("fSpawn").checked && e.type !== "spawn") return false;
+  return true;
+}
+const TYPEK = {spawn: "spawned", gone: "gone", harvest: "harvest"};
+
+function renderFeed() {
+  const v = S.v;
+  $("cRes").textContent = v.reserveKey ? resN(v.reserveKey, v.reserveName) : "";
+  const ft = v.fileTime ? new Date(v.fileTime) : null;
+  const today = ft && ft.toDateString() === new Date().toDateString();
+  $("feedTitle").textContent = v.file ? t("reading", v.file, ft ? (today ? t("todayAt") + clock(v.fileTime) : t("onDate") + ft.toLocaleDateString(LOC()) + " " + clock(v.fileTime)) : t("never")) : t("waiting");
+  const evs = (v.events || []).filter(evPass).slice().reverse(); // plus ancien en haut, plus récent en bas
+  const box = $("feed");
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  if (!evs.length) {
+    $("feed").innerHTML = `<div class="empty">${v.reserve === v.current ? t("feedEmpty") : t("feedNone")}</div>`;
+    return;
+  }
+  $("feed").innerHTML = evs.map(e => {
+    const id = e.t + e.sp + e.tr + e.type;
+    const isNew = !S.first && !S.seenEv.has(id);
+    S.seenEv.add(id);
+    return `<div class="ev ${e.type} ${isNew ? "new" : ""}">
+      <span>${clock(e.t)}</span><span>${t("lvlShort")} ${e.lvl}<span class="lvn"> - ${lvlN(e.lvl)}</span></span>
+      <span class="${e.g === "m" ? "ml" : "fl"}">${e.g === "m" ? "♂" : "♀"}</span>
+      <span>${esc(spN(e.sp))}</span><span class="ty">${t(TYPEK[e.type])}</span>
+      <span class="num">${wt(e.w)}</span><span class="num">${nf(e.tr, 1)}</span>
+      <span>${MEDAL[e.medal] && ["gold", "diamond", "go"].includes(e.medal) ? MEDAL[e.medal] : ""}</span>
+      <span class="r${e.r}">[${esc(furN(e.fur))}]</span></div>`;
+  }).join("");
+  if (S.first || atBottom) box.scrollTop = box.scrollHeight; // suit les nouveautés sauf si tu remontes dans l'historique
+  S.first = false;
+}
+
+function groupsOf(s) {
+  const multi = (s.groups || []).filter(g => g.animals.length > 1);
+  const loners = (s.groups || []).filter(g => g.animals.length === 1).flatMap(g => g.animals).sort((a, b) => b.tr - a.tr);
+  return {multi, loners};
+}
+
+function markers(list) {
+  const out = [];
+  if (list.some(a => a.go)) out.push(MEDAL.go);
+  if (list.some(a => a.medal === "diamond")) out.push(MEDAL.diamond);
+  if (list.some(a => !a.go && a.r === 3)) out.push(`<b class="vr" title="${t("vrareFur")}">★</b>`);
+  if (list.some(a => !a.go && a.r === 2)) out.push(`<b class="ra" title="${t("rareFur")}">☆</b>`);
+  return out.join("");
+}
+const rareIcon = a => a.go ? "" : a.r === 3 ? `<span class="vr" title="${t("vrareFur")}">★</span>` : a.r === 2 ? `<span class="ra" title="${t("rareFur")}">☆</span>` : "";
+
+function renderGroups() {
+  const s = selected();
+  if (!s) { $("groups").innerHTML = ""; $("inds").innerHTML = ""; $("loners").innerHTML = ""; return; }
+  const {multi, loners} = groupsOf(s);
+  if (S.grp != null && S.grp > multi.length) S.grp = null;
+  $("groups").innerHTML = multi.map((g, i) => `<div class="grp ${S.grp === i ? "on" : ""}" data-i="${i}"><span>${t("groupOf", g.animals.length)}</span><span class="mk">${markers(g.animals)}</span></div>`).join("")
+    || `<div class="empty">${t("noGroup")}</div>`;
+  $("loners").innerHTML = `<div class="grp ${S.grp === multi.length ? "on" : ""}" data-i="${multi.length}" style="margin:0"><span>${lbl("loners")}${loners.length}</span><span class="mk">${markers(loners)}</span></div>`;
+  document.querySelectorAll("#groups .grp, #loners .grp").forEach(e => e.onclick = () => {
+    const i = +e.dataset.i;
+    S.grp = S.grp === i ? null : i;   // re-cliquer = revenir à tous les individus
+    renderGroups();
+  });
+  let list, title;
+  if (S.grp == null) { list = multi.flatMap(g => g.animals).concat(loners); title = t("allInd"); }
+  else if (S.grp < multi.length) { list = multi[S.grp].animals; title = t("groupOf", list.length); }
+  else { list = loners; title = t("loners"); }
+  list = list.slice().sort((a, b) => b.tr - a.tr);
+  const dia = list.filter(a => a.medal === "diamond").length, gold = list.filter(a => a.medal === "gold").length;
+  $("indHead").innerHTML = `${title} <span style="color:var(--muted);font-weight:400">· ${t("nAnimals", list.length)}${dia ? ` · <span class="dia">💎 ${dia}</span>` : ""}${gold ? ` · <span style="color:var(--gold)">${t("nGold", gold)}</span>` : ""} · ${t("weightIn", wu())}</span>`;
+  const W = LANG === "fr" ? "PDS." : "WT.";
+  $("inds").innerHTML = list.map(a => `<div class="ind"><span class="${a.g === "m" ? "ml" : "fl"}">${a.g === "m" ? "♂" : "♀"}</span>
+    <span>${lvlTxt(a.lvl)}</span><span class="w">${W} ${wt(a.w)}</span><span class="t">TR. ${nf(a.tr, 1)}</span>
+    <span>${MEDAL[a.medal] || ""}</span>${rareIcon(a) || "<span></span>"}<span class="fu r${a.r}">${esc(furN(a.fur))}</span></div>`).join("");
+}
+
+function renderPanel() {
+  document.querySelectorAll(".ptabs button").forEach(b => b.classList.toggle("on", b.dataset.p === S.panel));
+  const v = S.v;
+  if (S.panel === "search") { if ($("panel").dataset.mode !== "search") renderSearch(); return; }
+  $("panel").dataset.mode = "";
+  if (S.panel === "best") {
+    const all = [];
+    species().forEach(s => (s.groups || []).forEach(g => g.animals.forEach(a => { if (a.medal === "diamond" || a.go || a.r >= 3) all.push({s, a}); })));
+    all.sort((x, y) => (y.a.go - x.a.go) || ((y.a.medal === "diamond") - (x.a.medal === "diamond")) || (y.a.tr - x.a.tr));
+    $("panel").innerHTML = all.length ? `<div style="padding:8px 12px;color:var(--muted)">${t("bestHead", all.length)}</div>` +
+      all.slice(0, 300).map(({s, a}) => `<div class="best" data-k="${s.key}">${spIcon(s.key, s.name, "medal", 18).replace('class="medal"', 'class="medal" style="width:20px;height:20px"')}
+      <span>${esc(spN(s.key, s.name))}</span><span class="${a.g === "m" ? "ml" : "fl"}">${a.g === "m" ? "♂" : "♀"}</span><span>${lvlTxt(a.lvl)}</span>
+      <span>TR. ${nf(a.tr, 1)}</span><span>${MEDAL[a.medal] || ""}</span><span class="r${a.r}">${esc(furN(a.fur))}</span></div>`).join("")
+      : `<div class="empty">${t("bestNone")}</div>`;
+    $("panel").querySelectorAll(".best").forEach(e => e.onclick = () => { S.sel = e.dataset.k; S.grp = null; render(); });
+  } else {
+    const k = v.kills || [];
+    $("panel").innerHTML = `<div class="stats">
+      <div class="stat"><div class="v">${v.killCount}</div><div class="k">${t("killedTotal")}</div></div>
+      <div class="stat"><div class="v">${v.killToday}</div><div class="k">${t("today")}</div></div>
+      <div class="stat"><div class="v dia">${(v.killTiers || {}).diamond || 0}</div><div class="k">${t("diamondsL")}</div></div>
+      <div class="stat"><div class="v" style="color:var(--gold)">${(v.killTiers || {}).gold || 0}</div><div class="k">${t("goldL")}</div></div></div>` +
+      k.slice(0, 200).map(x => {
+        const r = v.reserves.find(r => r.idx === x.res);
+        const d = new Date(x.t * 1000);
+        const rn = r ? resN(r.key, r.name) : "";
+        return `<div class="krow">${MEDAL[x.tier] || `<span></span>`}<span>${esc(spN(x.sp))}</span><span class="s">${esc(furN(x.fur))}</span>
+          <span>${x.score ? nf(x.score, 1) + " " + t("pts") : ""}</span><span class="s" title="${esc(rn)}">${d.toLocaleDateString(LOC(), {day: "2-digit", month: "2-digit"})} ${hm(d)}${r ? " · " + (x.approx ? "≈" : "") + esc(shortRes(rn)) : ""}</span>
+          <button class="x" data-id="${esc(x.id)}" title="${t("remove")}">✕</button></div>`;
+      }).join("");
+    $("panel").querySelectorAll(".x").forEach(b => b.onclick = async () => { await fetch("/api/kill/delete?id=" + encodeURIComponent(b.dataset.id), {method: "POST"}); });
+  }
+}
+// Nom court de réserve : « Réserve de chasse d’Hirschfelden » → « Hirschfelden »
+function shortRes(n) {
+  const m = n.match(/^(?:Réserve de chasse|Réserve naturelle|Parc national|Parc|Domaine de chasse|Savane|Côte)\s+(?:de la |des |du |de |d[’'])?(.+)$/i);
+  return (m ? m[1] : n).split(" ")[0];
+}
+
+/* ---------- actions ---------- */
+document.querySelectorAll(".ptabs button").forEach(b => b.onclick = () => { S.panel = b.dataset.p; renderPanel(); });
+["fGold", "fRare", "fSp", "fSpawn"].forEach(id => $(id).onchange = renderFeed);
+$("impBtn").onclick = () => $("impFile").click();
+$("impFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const r = await fetch("/api/import", {method: "POST", body: await f.text()});
+    const d = await r.json();
+    toast(t("imported", d.added));
+  } catch (err) { toast(t("badFile")); }
+  e.target.value = "";
+};
+$("expBtn").onclick = () => { location.href = "/api/export"; };
+$("clrBtn").onclick = async () => { if (confirm(t("confirmClear"))) await fetch("/api/events/clear", {method: "POST"}); };
+document.querySelectorAll(".modal").forEach(m => m.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeModal(m)));
+function closeModal(m) { m.hidden = true; if (m.id === "sumModal" && m._id) ack(m._id); }
+
+/* ---------- paramètres ---------- */
+async function loadSettings() {
+  try { S.set = await (await fetch("/api/settings")).json(); } catch (e) {}
+  LANG = S.set.lang || ((navigator.language || "fr").toLowerCase().startsWith("fr") ? "fr" : "en");
+}
+async function saveSetting(o) {
+  try { S.set = await (await fetch("/api/settings", {method: "POST", body: JSON.stringify(o)})).json(); } catch (e) {}
+}
+function renderSettings() {
+  $("langSeg").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.l === LANG); b.onclick = async () => {
+    LANG = b.dataset.l; await saveSetting({lang: LANG}); applyStatic(); renderSettings(); render(); if (!$("statsView").hidden) renderStats();
+  }; });
+  $("sumChoices").innerHTML = [["auto", "sumAuto"], ["ask", "sumAsk"], ["never", "sumNever"]].map(([v, k]) =>
+    `<label class="choice ${S.set.summary === v ? "on" : ""}"><input type="radio" name="sum" value="${v}" ${S.set.summary === v ? "checked" : ""}><span>${t(k)}<small>${t(k + "D")}</small></span></label>`).join("");
+  $("sumChoices").querySelectorAll("input").forEach(i => i.onchange = async () => { await saveSetting({summary: i.value}); renderSettings(); });
+  const seg = (id, key) => $(id).querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === S.set[key]); b.onclick = () => changeSetting({[key]: b.dataset.v}); });
+  $("themeList").innerHTML = THEMES.map(([k, a, , fr, en]) => `<button class="th ${curTheme()[0] === k ? "on" : ""}" data-k="${k}"><i style="background:${a}"></i>${LANG === "fr" ? fr : en}</button>`).join("");
+  $("themeList").querySelectorAll(".th").forEach(b => b.onclick = () => changeSetting({theme: b.dataset.k}));
+  seg("segWeight", "weight"); seg("segDist", "dist"); seg("segClock", "clock");
+  $("cTop").checked = S.set.compactTop !== false; $("cTop").onchange = e => changeSetting({compactTop: e.target.checked});
+  $("cAlpha").value = S.set.compactAlpha; $("vAlpha").textContent = pct(S.set.compactAlpha);
+  $("cAlpha").oninput = e => $("vAlpha").textContent = pct(+e.target.value); $("cAlpha").onchange = e => changeSetting({compactAlpha: +e.target.value});
+  $("cZoom").value = S.set.compactZoom; $("vZoom").textContent = pct(S.set.compactZoom);
+  $("cZoom").oninput = e => $("vZoom").textContent = pct(+e.target.value); $("cZoom").onchange = e => changeSetting({compactZoom: +e.target.value});
+  $("optStart").hidden = !S.set.canAutostart;
+  $("cAuto").checked = !!S.set.autostart; $("cAuto").onchange = e => changeSetting({autostart: e.target.checked});
+  $("cOpen").checked = S.set.openOnGame !== false; $("cOpen").disabled = !S.set.autostart; $("rowOpen").classList.toggle("off", !S.set.autostart);
+  $("cOpen").onchange = e => changeSetting({openOnGame: e.target.checked});
+  renderAbout();
+  $("optHotkey").hidden = !S.set.canAutostart;
+  $("cHot").checked = S.set.hotkey !== false; $("cHot").onchange = async e => { await changeSetting({hotkey: e.target.checked}); applyHotkey(false); };
+  $("rowHot").classList.toggle("off", S.set.hotkey === false);
+  $("hotCombo").innerHTML = hotCombo(S.set.hotkeyMods, S.set.hotkeyKey);
+  $("hotEdit").onclick = () => {
+    $("hotCombo").textContent = t("hotPress"); $("hotMsg").textContent = "";
+    hotCapture = async r => {
+      hotCapture = null;
+      if (!r) { renderSettings(); return; }
+      const pb = hotProblem(r.m, r.k);
+      if (pb) { $("hotCombo").innerHTML = hotCombo(S.set.hotkeyMods, S.set.hotkeyKey); $("hotMsg").textContent = t(pb); $("hotMsg").style.color = "#ff6b6b"; return; }
+      await changeSetting({hotkeyMods: r.m, hotkeyKey: r.k, hotkey: true});
+      applyHotkey(true);
+    };
+  };
+}
+async function changeSetting(o) {
+  await saveSetting(o);
+  applyStatic(); renderSettings(); render();
+  if (!$("statsView").hidden) renderStats();
+  if (document.body.classList.contains("compact")) winCompact(true);
+}
+$("setBtn").onclick = () => { renderSettings(); $("setModal").hidden = false; };
+
+/* ---------- mode compact ---------- */
+function winCompact(on) {
+  if (window.cotwCompact) { try { window.cotwCompact(on, S.set.compactTop !== false, S.set.compactAlpha || 100, S.set.compactZoom || 100); } catch (e) {} }
+}
+function setCompact(on, save) {
+  document.body.classList.toggle("compact", on);
+  $("compactBtn").textContent = t(on ? "expand" : "compact");
+  winCompact(on);
+  if (save) { try { localStorage.setItem("cotwCompact", on ? "1" : "0"); } catch (e) {} }
+  const box = $("feed"); box.scrollTop = box.scrollHeight;
+}
+$("compactBtn").onclick = () => setCompact(!document.body.classList.contains("compact"), true);
+try { if (localStorage.getItem("cotwCompact") === "1") setTimeout(() => setCompact(true, false), 300); } catch (e) {}
+
+/* ---------- statistiques ---------- */
+const ST = {period: "week", data: null, sess: null};
+function periodStart(p) {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (p === "day") return d.getTime();
+  if (p === "week") { const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return d.getTime(); }
+  if (p === "month") { d.setDate(1); return d.getTime(); }
+  return 0;
+}
+async function loadSessions() { try { ST.sess = await (await fetch("/api/sessions")).json(); } catch (e) { ST.sess = null; } }
+async function openStats() {
+  $("statsView").hidden = false;
+  try { ST.data = await (await fetch("/api/stats")).json(); } catch (e) { ST.data = null; }
+  await loadSessions();
+  renderStats();
+}
+$("statsBack").onclick = () => { $("statsView").hidden = true; };
+document.querySelectorAll("#periods button").forEach(b => b.onclick = () => { ST.period = b.dataset.p; renderStats(); });
+
+function hbars(rows, unit, iconFn) {
+  if (!rows.length) return "";
+  const max = Math.max(...rows.map(r => r.v)) || 1;
+  return rows.map(r => `<div class="hb" data-tip="${esc(r.label)}${LANG === "fr" ? " : " : ": "}${r.v} ${unit}${r.extra ? " · " + esc(r.extra) : ""}">
+    <span class="l">${iconFn ? iconFn(r) : ""}<span>${esc(r.label)}</span></span>
+    <span class="track"><span class="bar" style="width:${(100 * r.v / max).toFixed(1)}%;display:block"></span></span>
+    <span class="v">${r.v}</span></div>`).join("");
+}
+const fmtDate = x => new Date(x).toLocaleDateString(LOC(), {day: "numeric", month: "long", year: "numeric"});
+
+function renderStats() {
+  document.querySelectorAll("#periods button").forEach(b => b.classList.toggle("on", b.dataset.p === ST.period));
+  const D = ST.data;
+  if (!D) { $("kpis").innerHTML = `<div class="nodata">${t("statsNA")}</div>`; return; }
+  const from = periodStart(ST.period);
+  const kills = (D.kills || []).filter(k => k.t * 1000 >= from);
+  const label = t({day: "lDay", week: "lWeek", month: "lMonth", all: "lAll"}[ST.period]);
+  const none = ST.period === "all" ? t("recorded") : label;
+
+  // KPI
+  const tiers = {}; kills.forEach(k => tiers[k.tier] = (tiers[k.tier] || 0) + 1);
+  const bySp = {}; kills.forEach(k => bySp[k.sp] = (bySp[k.sp] || 0) + 1);
+  let wev = (D.wevents || []).filter(e => e.t >= from);
+  let wrows;
+  if (ST.period === "all") {
+    wrows = (D.weapons || []).map(w => ({id: w.id, label: w.name, k: w.k, f: w.f, m: w.m, o: w.o, far: w.far}));
+  } else {
+    const agg = {};
+    wev.forEach(e => { const a = agg[e.w] = agg[e.w] || {id: e.w, label: D.wnames[e.w] || e.w, k: 0, f: 0, m: 0, o: 0, far: null}; a.k += e.k; a.f += e.f; a.m += e.m; a.o += e.o; });
+    wrows = Object.values(agg);
+  }
+  wrows.sort((a, b) => b.k - a.k || b.f - a.f);
+  const shots = wrows.reduce((a, w) => ({f: a.f + w.f, m: a.m + w.m}), {f: 0, m: 0});
+  const acc = shots.f ? Math.round(100 * (shots.f - shots.m) / shots.f) : null;
+  $("kpis").innerHTML = [
+    [kills.length, t("harvestsL", label)],
+    [Object.keys(bySp).length, t("diffSpecies")],
+    [`<span class="dia">${tiers.diamond || 0}</span>`, t("diaTrophies")],
+    [`<span style="color:var(--gold)">${tiers.gold || 0}</span>`, t("goldTrophies")],
+    [acc == null ? "–" : pct(acc), t("accuracy")],
+  ].map(([v, k]) => `<div class="kpi"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+
+  // Animaux chassés
+  const arows = Object.entries(bySp).map(([sp, v]) => ({sp, label: spN(sp, D.names[sp]), v})).sort((a, b) => b.v - a.v);
+  $("animSub").textContent = ST.period === "all" && D.oldest ? t("firstHarvest", fmtDate(D.oldest), kills.length) : t("nHarvests", kills.length, label);
+  $("animChart").innerHTML = hbars(arows, t("harvestedU"), r => spIcon(r.sp, r.label, "", 20)) || `<div class="nodata">${t("noHarvest", none)}</div>`;
+
+  // Armes utilisées
+  const since = D.since ? fmtDate(D.since) : t("today");
+  $("wpnSub").textContent = ST.period === "all" ? t("wpnAll") : t("wpnPeriod", label, since);
+  $("wpnChart").innerHTML = hbars(wrows.filter(w => w.k > 0).map(w => ({label: w.label, v: w.k, extra: t("nShots", w.f)})), t("killsU"))
+    || `<div class="nodata">${ST.period === "all" ? t("noWpn") : t("noKillP", label)}</div>`;
+
+  renderRecords();
+  renderSessList(from, label);
+
+  // Stats de tir
+  $("shotSub").textContent = ST.period === "all" ? t("shotAll") : t("shotPeriod", label[0].toUpperCase() + label.slice(1));
+  const rows = wrows.filter(w => w.f > 0 || w.k > 0).map(w => Object.assign({}, w, {
+    acc: w.f ? Math.round(100 * (w.f - w.m) / w.f) : null,
+    one: w.k ? Math.round(100 * w.o / w.k) : null,
+    farv: w.far > 0 ? w.far : null}));
+  $("shotTable").innerHTML = rows.length ? `<table class="stable"><thead><tr>${SHOT_COLS.map(([c, k]) => {
+      const on = ST.sort && ST.sort.col === c;
+      return `<th class="sortable${on ? " on" : ""}" data-col="${c}" title="${t("clickSort")}">${t(k)}<span class="arr">${on ? (ST.sort.dir < 0 ? " ▼" : " ▲") : ""}</span></th>`;
+    }).join("")}</tr></thead><tbody>` +
+    sortShots(rows).map(w => {
+      const a = w.acc, o = w.one;
+      const pc = x => x == null ? "–" : `<span class="pc"><span class="mini"><i style="width:${x}%"></i></span>${pct(x)}</span>`;
+      return `<tr><td>${esc(w.label)}</td><td>${w.f}</td><td>${pc(a)}</td><td>${w.k}</td><td>${pc(o)}</td><td>${w.far > 0 ? dist(w.far) : "–"}</td></tr>`;
+    }).join("") + `</tbody></table>` : `<div class="nodata">${t("noShot", none)}</div>`;
+  $("shotTable").querySelectorAll("th.sortable").forEach(th => th.onclick = () => {
+    const c = th.dataset.col, cur = ST.sort && ST.sort.col === c ? ST.sort.dir : 0;
+    // 1er clic : décroissant (A→Z pour l'arme), 2e : croissant, 3e : ordre par défaut
+    const first = c === "label" ? 1 : -1;
+    ST.sort = cur === 0 ? {col: c, dir: first} : cur === first ? {col: c, dir: -first} : null;
+    renderStats();
+  });
+}
+
+const SHOT_COLS = [["label", "colWeapon"], ["f", "colShots"], ["acc", "colAcc"], ["k", "colKills"], ["one", "colOne"], ["farv", "colFar"]];
+function sortShots(rows) {
+  const so = ST.sort;
+  if (!so) return rows; // ordre par défaut : animaux tués puis tirs
+  return rows.slice().sort((a, b) => {
+    const x = a[so.col], y = b[so.col];
+    if (x == null && y == null) return 0;
+    if (x == null) return 1; // les « – » toujours en bas
+    if (y == null) return -1;
+    const r = typeof x === "string" ? x.localeCompare(y, LOC()) : x - y;
+    return r * so.dir || b.k - a.k;
+  });
+}
+
+/* ---------- sessions ---------- */
+const TORD = ["greatone", "diamond", "gold", "silver", "bronze", "none"];
+function bestKill(s) {
+  return (s.kills || []).slice().sort((a, b) => TORD.indexOf(a.tier) - TORD.indexOf(b.tier) || b.score - a.score)[0] || null;
+}
+function sessAcc(s) { const f = (s.weapons || []).reduce((a, w) => a + w.f, 0), m = (s.weapons || []).reduce((a, w) => a + w.m, 0); return f ? Math.round(100 * (f - m) / f) : null; }
+function sessRes(s) {
+  const all = (S.v && S.v.reserves) || [];
+  return (s.reserves || []).map(i => all.find(r => r.idx === i)).filter(Boolean).map(r => resN(r.key, r.name));
+}
+function renderSessList(from) {
+  const L = ST.sess;
+  const list = ((L && L.list) || []).filter(s => s.end >= from);
+  const cur = L && L.current && L.current.end >= from ? L.current : null;
+  $("sessSub").textContent = t("sessSub", list.length);
+  const row = (s, live) => {
+    const b = bestKill(s);
+    const d = new Date(s.start);
+    return `<div class="sessrow ${live ? "live" : ""}" data-id="${esc(s.id)}">
+      <span>${d.toLocaleDateString(LOC(), {weekday: "short", day: "2-digit", month: "2-digit"})} · ${hm(s.start)}</span>
+      <span>${live ? "● " + t("inProgress") : dur(s.end - s.start)}</span>
+      <span class="s">${esc(sessRes(s).join(", "))}</span>
+      <span>${t("harvestsN", (s.kills || []).length)}</span>
+      <span class="dia">${(s.kills || []).filter(k => k.tier === "diamond").length ? "💎 " + (s.kills || []).filter(k => k.tier === "diamond").length : ""}</span>
+      <span class="s">${b ? (MEDAL[b.tier] ? "" : "") + esc(spN(b.sp)) + " · " + nf(b.score, 1) + " " + t("pts") : ""}</span></div>`;
+  };
+  $("sessList").innerHTML = (cur ? row(cur, true) : "") + list.map(s => row(s, false)).join("") || `<div class="nodata">${t("noSess", ST.period === "all" ? t("recordedF") : t({day: "lDay", week: "lWeek", month: "lMonth"}[ST.period]))}</div>`;
+  $("sessList").querySelectorAll(".sessrow").forEach(r => r.onclick = () => {
+    const s = (cur && cur.id === r.dataset.id) ? cur : list.find(x => x.id === r.dataset.id);
+    if (s) showSummary(s, ST.sess.wnames);
+  });
+}
+
+function summaryHTML(s, wn) {
+  const kills = s.kills || [];
+  const tc = k => kills.filter(x => x.tier === k).length;
+  const acc = sessAcc(s);
+  const b = bestKill(s);
+  const bySp = {};
+  kills.forEach(k => { const e = bySp[k.sp] = bySp[k.sp] || {n: 0, tiers: {}}; e.n++; e.tiers[k.tier] = (e.tiers[k.tier] || 0) + 1; });
+  const sp = Object.entries(bySp).sort((a, b) => b[1].n - a[1].n);
+  const d = new Date(s.start);
+  const res = sessRes(s);
+  const recBy = {}; kills.filter(k => k.record).forEach(k => { if (!recBy[k.sp] || k.score > recBy[k.sp].score) recBy[k.sp] = k; });
+  const recs = Object.values(recBy).sort((a, b) => b.score - a.score);
+  return `<div class="meta">${d.toLocaleDateString(LOC(), {weekday: "long", day: "numeric", month: "long", year: "numeric"})} · ${hm(s.start)} – ${hm(s.end)}${res.length ? " · " + esc(res.join(", ")) : ""}${s.partial ? ` · <i>${t("partial")}</i>` : ""}</div>
+    <div class="kp"><div><b>${dur(s.end - s.start)}</b><span>${t("duration")}</span></div><div><b>${kills.length}</b><span>${t("harvests")}</span></div>
+      <div><b class="dia">${tc("diamond")}</b><span>${t("diamonds")}</span></div><div><b style="color:var(--gold)">${tc("gold")}</b><span>${t("goldN")}</span></div></div>
+    ${b ? `<h4>${t("bestTrophy")}</h4><div class="bestk">${spIcon(b.sp, spN(b.sp), "", 44)}<div><b style="font-size:16px">${esc(spN(b.sp))}</b><div style="color:var(--muted)">${esc(furN(b.fur))}</div></div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700">${b.record ? `<span class="recb">🏆 ${t("newRecord")}</span>` : ""}${MEDAL[b.tier] || ""}${nf(b.score, 1)} ${t("pts")}</div></div>` : `<div class="nodata">${t("noKillSess")}</div>`}
+    ${recs.length ? `<h4>🏆 ${t("newRecords")}</h4><div class="spl">${recs.map(k => `<div>${spIcon(k.sp, spN(k.sp), "", 20)}<span>${esc(spN(k.sp))}</span><span class="n">${MEDAL[k.tier] ? MEDAL[k.tier].replace('class="medal"', 'class="medal" style="width:14px;height:14px;display:inline-block;vertical-align:-2px"') : ""} ${nf(k.score, 1)} ${t("pts")}</span></div>`).join("")}</div>` : ""}
+    ${sp.length ? `<h4>${t("speciesH")}</h4><div class="spl">${sp.map(([k, e]) => `<div>${spIcon(k, spN(k), "", 20)}<span>${esc(spN(k))}</span>
+      <span style="display:flex;gap:2px">${TORD.filter(x => e.tiers[x] && MEDAL[x]).map(x => MEDAL[x].replace('class="medal"', 'class="medal" style="width:14px;height:14px"')).join("")}</span><span class="n">${e.n}</span></div>`).join("")}</div>` : ""}
+    ${(s.weapons || []).length ? `<h4>${t("weaponsH")}${acc != null ? ` · ${t("accuracyC")} ${pct(acc)}` : ""}</h4><div class="wl">${s.weapons.slice(0, 6).map(w => `<div><span>${esc((wn || {})[w.id] || w.id)}</span><span>${w.f} ${t("shotsC").toLowerCase()}</span><span>${w.f ? pct(Math.round(100 * (w.f - w.m) / w.f)) : "–"}</span><span>${w.k} ${t("killsC").toLowerCase()}</span></div>`).join("")}</div>` : ""}
+    ${s.far ? `<div style="margin-top:12px">${t("record", dist(s.far), esc((wn || {})[s.farW] || ""))}</div>` : ""}`;
+}
+
+function showSummary(s, wn) {
+  const m = $("sumModal");
+  m._s = s; m._wn = wn;
+  $("sumBody").innerHTML = summaryHTML(s, wn);
+  m.hidden = false;
+}
+
+async function ack(id) { if (id) { await fetch("/api/session/ack?id=" + encodeURIComponent(id), {method: "POST"}); } }
+
+async function checkPending() {
+  const id = S.v && S.v.pending;
+  if (!id || S.shownPending === id) return;
+  S.shownPending = id;
+  await loadSessions();
+  const s = ST.sess && ST.sess.list.find(x => x.id === id);
+  if (!s) { ack(id); return; }
+  if (document.body.classList.contains("compact")) setCompact(false, false);
+  if (window.cotwFocus) { try { window.cotwFocus(); } catch (e) {} }
+  if (S.set.summary === "auto") { showSummary(s, ST.sess.wnames); $("sumModal")._id = id; }
+  else if (S.set.summary === "ask") {
+    $("askBody").innerHTML = t("askText", dur(s.end - s.start), t("harvestsN", (s.kills || []).length));
+    $("askModal").hidden = false;
+    $("askLater").onclick = () => { $("askModal").hidden = true; ack(id); };
+    $("askShow").onclick = () => { $("askModal").hidden = true; showSummary(s, ST.sess.wnames); $("sumModal")._id = id; };
+  } else ack(id);
+}
+
+/* ---------- image du résumé ---------- */
+function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+const CMED = {diamond: "#3fd0ff", gold: "#f2c14e", silver: "#c9d2d8", bronze: "#c98a54", greatone: "#e553e0"};
+async function summaryCanvas(s, wn) {
+  const kills = s.kills || [];
+  const bySp = {};
+  kills.forEach(k => { const e = bySp[k.sp] = bySp[k.sp] || {n: 0, tiers: {}}; e.n++; e.tiers[k.tier] = (e.tiers[k.tier] || 0) + 1; });
+  const sp = Object.entries(bySp).sort((a, b) => b[1].n - a[1].n).slice(0, 12);
+  const b = bestKill(s), acc = sessAcc(s);
+  const rows = Math.ceil(sp.length / 2);
+  const W = 1000, H = 300 + (b ? 110 : 0) + (sp.length ? 50 + rows * 40 : 0) + ((s.weapons || []).length ? 60 : 0) + 40;
+  const c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
+  const g = c.getContext("2d"); g.scale(2, 2);
+  const F = (w, sz) => `${w} ${sz}px "Segoe UI", system-ui, sans-serif`;
+  g.fillStyle = "#0f1113"; g.fillRect(0, 0, W, H);
+  g.fillStyle = accentHex(); g.fillRect(0, 0, W, 6);
+  const rr = (x, y, w, h, r, fill, stroke) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = stroke; g.stroke(); } };
+  g.fillStyle = "#e9ecee"; g.font = F(700, 30); g.fillText(t("sessSummary"), 40, 62);
+  g.fillStyle = "#9aa3aa"; g.font = F(400, 16);
+  const d = new Date(s.start);
+  g.fillText(`${d.toLocaleDateString(LOC(), {weekday: "long", day: "numeric", month: "long", year: "numeric"})} · ${hm(s.start)} – ${hm(s.end)}`, 40, 92);
+  const res = sessRes(s).join(", ");
+  if (res) g.fillText(res, 40, 116);
+  g.textAlign = "right"; g.fillStyle = "#5f686f"; g.font = F(600, 14); g.fillText("COTW Tracker", W - 40, 62); g.font = F(400, 12); g.fillText(t("credits", ABOUT.credits || "Lougan & Griidy"), W - 40, 80); g.textAlign = "left";
+  const kp = [[dur(s.end - s.start), t("duration"), "#e9ecee"], [String(kills.length), t("harvests"), "#e9ecee"],
+    [String(kills.filter(k => k.tier === "diamond").length), t("diamonds"), "#3fd0ff"], [String(kills.filter(k => k.tier === "gold").length), t("goldN"), "#f2c14e"],
+    [acc == null ? "–" : pct(acc), t("accuracyC"), "#e9ecee"]];
+  const kw = (W - 80 - 4 * 14) / 5;
+  kp.forEach(([v, l, col], i) => { const x = 40 + i * (kw + 14); rr(x, 140, kw, 92, 10, "#171a1d", "#2a2f34"); g.fillStyle = col; g.font = F(700, 30); g.fillText(v, x + 16, 186); g.fillStyle = "#9aa3aa"; g.font = F(400, 14); g.fillText(l, x + 16, 212); });
+  let y = 262;
+  if (b) {
+    g.fillStyle = "#9aa3aa"; g.font = F(700, 13); g.fillText(t("bestTrophy").toUpperCase(), 40, y); y += 12;
+    rr(40, y, W - 80, 84, 10, "#1d2125", "#2a2f34");
+    const im = await loadImg(`/icons/species/${b.sp}.png`);
+    if (im) g.drawImage(im, 56, y + 10, 64, 64);
+    g.fillStyle = "#e9ecee"; g.font = F(700, 22); g.fillText(spN(b.sp), 136, y + 38);
+    if (b.record) { const w0 = g.measureText(spN(b.sp)).width; g.fillStyle = accentHex(); g.font = F(700, 14); g.fillText("🏆 " + t("newRecord").toUpperCase(), 136 + w0 + 14, y + 36); }
+    g.fillStyle = "#9aa3aa"; g.font = F(400, 16); g.fillText(furN(b.fur), 136, y + 64);
+    g.textAlign = "right"; g.fillStyle = CMED[b.tier] || "#e9ecee"; g.font = F(700, 26); g.fillText(`${tierN(b.tier)} · ${nf(b.score, 1)} ${t("pts")}`, W - 60, y + 52); g.textAlign = "left";
+    y += 84 + 34;
+  }
+  if (sp.length) {
+    g.fillStyle = "#9aa3aa"; g.font = F(700, 13); g.fillText(t("speciesH").toUpperCase(), 40, y); y += 14;
+    const cw = (W - 80 - 30) / 2;
+    for (let i = 0; i < sp.length; i++) {
+      const [k, e] = sp[i], x = 40 + (i % 2) * (cw + 30), yy = y + Math.floor(i / 2) * 40;
+      const im = await loadImg(`/icons/species/${k}.png`);
+      if (im) g.drawImage(im, x, yy + 6, 26, 26);
+      g.fillStyle = "#e9ecee"; g.font = F(600, 17); g.fillText(spN(k), x + 36, yy + 26);
+      if (kills.some(q => q.sp === k && q.record)) { const w1 = g.measureText(spN(k)).width; g.font = F(400, 15); g.fillText("🏆", x + 44 + w1, yy + 26); }
+      let dx = x + cw - 40;
+      TORD.filter(z => e.tiers[z] && CMED[z]).reverse().forEach(z => { g.beginPath(); g.arc(dx, yy + 20, 7, 0, 7); g.fillStyle = CMED[z]; g.fill(); dx -= 18; });
+      g.textAlign = "right"; g.fillStyle = "#e9ecee"; g.font = F(700, 18); g.fillText(String(e.n), x + cw, yy + 26); g.textAlign = "left";
+      g.fillStyle = "#22272b"; g.fillRect(x, yy + 38, cw, 1);
+    }
+    y += rows * 40 + 30;
+  }
+  if ((s.weapons || []).length) {
+    const w = s.weapons[0];
+    g.fillStyle = "#9aa3aa"; g.font = F(700, 13); g.fillText(t("mainWeapon").toUpperCase(), 40, y); y += 26;
+    g.fillStyle = "#e9ecee"; g.font = F(600, 17);
+    g.fillText(`${(wn || {})[w.id] || w.id} · ${w.k} ${t("killsC").toLowerCase()} · ${w.f} ${t("shotsC").toLowerCase()}${s.far ? "   ·   " + t("record", dist(s.far), (wn || {})[s.farW] || "").replace("🎯 ", "") : ""}`, 40, y);
+  }
+  return c;
+}
+const pngName = s => { const d = new Date(s.start), p = n => String(n).padStart(2, "0"); return `COTW_session_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}h${p(d.getMinutes())}.png`; };
+$("sumSave").onclick = async () => {
+  const m = $("sumModal"); const c = await summaryCanvas(m._s, m._wn);
+  const blob = await new Promise(r => c.toBlob(r, "image/png"));
+  try {
+    const r = await (await fetch("/api/png?name=" + encodeURIComponent(pngName(m._s)), {method: "POST", body: blob})).json();
+    toast(t("savedTo", r.path)); fetch("/api/openfolder", {method: "POST"});
+  } catch (e) { toast("Erreur"); }
+};
+$("sumCopy").onclick = async () => {
+  const m = $("sumModal"); const c = await summaryCanvas(m._s, m._wn);
+  try {
+    const blob = await new Promise(r => c.toBlob(r, "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+    toast(t("copied"));
+  } catch (e) { toast(t("copyFail")); }
+};
+
+/* ---------- recherche multi-réserves ---------- */
+const Q = {sp: "", g: "", fur: "", want: ["go", "diamond", "vrare"], cat: null, seq: 0};
+async function renderSearch() {
+  const P = $("panel"); P.dataset.mode = "search";
+  if (!Q.cat) { try { Q.cat = await (await fetch("/api/species")).json(); } catch (e) { Q.cat = {}; } }
+  const sps = Object.keys(Q.cat).sort((a, b) => spN(a, Q.cat[a].name).localeCompare(spN(b, Q.cat[b].name), LOC()));
+  const furs = Q.sp && Q.cat[Q.sp] ? Q.cat[Q.sp].furs : [];
+  const crit = [["go", "critGO"], ["diamond", "critDia"], ["gold", "critGold"], ["vrare", "critVR"], ["rare", "critR"]];
+  P.innerHTML = `<div class="sfilters">
+      <select class="btn" id="qSp"><option value="">${t("allSpecies")}</option>${sps.map(k => `<option value="${k}" ${Q.sp === k ? "selected" : ""}>${esc(spN(k, Q.cat[k].name))}</option>`).join("")}</select>
+      <select class="btn" id="qG"><option value="">${t("anySex")}</option><option value="m" ${Q.g === "m" ? "selected" : ""}>♂ ${t("males")}</option><option value="f" ${Q.g === "f" ? "selected" : ""}>♀ ${t("females")}</option></select>
+      <select class="btn" id="qFur" ${furs.length ? "" : "disabled"}><option value="">${t("anyFur")}</option>${furs.map(f => `<option value="${esc(f.label)}" ${Q.fur === f.label ? "selected" : ""}>${esc(furN(f.label))}${f.r === 3 ? " ★" : f.r === 2 ? " ☆" : ""}</option>`).join("")}</select>
+      <span class="chips">${crit.map(([k, l]) => `<label class="chip ${Q.want.includes(k) ? "on" : ""}"><input type="checkbox" value="${k}" ${Q.want.includes(k) ? "checked" : ""}>${t(l)}</label>`).join("")}</span>
+    </div><div class="shead" id="qHead"></div><div id="qRes"></div>`;
+  $("qSp").onchange = e => { Q.sp = e.target.value; Q.fur = ""; renderSearch(); };
+  $("qG").onchange = e => { Q.g = e.target.value; runSearch(); };
+  $("qFur").onchange = e => { Q.fur = e.target.value; runSearch(); };
+  P.querySelectorAll(".chip input").forEach(i => i.onchange = () => {
+    Q.want = [...P.querySelectorAll(".chip input:checked")].map(x => x.value);
+    i.parentElement.classList.toggle("on", i.checked); runSearch();
+  });
+  runSearch();
+}
+async function runSearch() {
+  const seq = ++Q.seq;
+  const u = `/api/search?sp=${encodeURIComponent(Q.sp)}&g=${Q.g}&fur=${encodeURIComponent(Q.fur)}&want=${Q.want.join(",")}`;
+  let d; try { d = await (await fetch(u)).json(); } catch (e) { return; }
+  d.items = d.items || [];
+  if (seq !== Q.seq || !$("qRes")) return;
+  const all = (S.v && S.v.reserves) || [];
+  $("qHead").innerHTML = d.total ? t("searchHead", d.total, new Set(d.items.map(x => x.res)).size) + (d.total > d.items.length ? t("searchMore", d.items.length) : "") + `<div class="note">${t("searchHint")}</div>` : `<div class="note">${t("searchHint")}</div>`;
+  $("qRes").innerHTML = d.items.length ? d.items.map(a => {
+    const r = all.find(x => x.idx === a.res); const rn = r ? resN(r.key, r.name) : "#" + a.res;
+    return `<div class="srow" data-res="${a.res}" data-sp="${a.sp}"><span class="s" title="${esc(rn)}">${esc(shortRes(rn))}</span>
+      ${spIcon(a.sp, spN(a.sp), "medal", 18).replace('class="medal"', 'class="medal" style="width:20px;height:20px"')}<span>${esc(spN(a.sp))}</span>
+      <span class="${a.g === "m" ? "ml" : "fl"}">${a.g === "m" ? "♂" : "♀"}</span><span>${lvlTxt(a.lvl)}</span><span>TR. ${nf(a.tr, 1)}</span>
+      <span>${MEDAL[a.medal] || ""}</span><span class="r${a.r}">${esc(furN(a.fur))}</span><span class="s">${a.grp > 1 ? t("inGroup", a.grp) : t("solo")}</span></div>`;
+  }).join("") : `<div class="empty">${t("searchNone")}</div>`;
+  $("qRes").querySelectorAll(".srow").forEach(e => e.onclick = () => {
+    S.res = +e.dataset.res; S.sel = e.dataset.sp; S.grp = null; refresh();
+  });
+}
+
+/* ---------- records personnels ---------- */
+function renderRecords() {
+  const D = ST.data; if (!D) return;
+  const best = {};
+  (D.kills || []).forEach(k => { if (k.score > 0 && k.score < 9999 && (!best[k.sp] || k.score > best[k.sp].score)) best[k.sp] = k; });
+  const list = Object.values(best).sort((a, b) => TORD.indexOf(a.tier) - TORD.indexOf(b.tier) || spN(a.sp).localeCompare(spN(b.sp), LOC()));
+  $("recSub").textContent = t("recSub", list.length);
+  const all = (S.v && S.v.reserves) || [];
+  $("recList").innerHTML = list.length ? list.map(k => {
+    const r = k.res != null ? all.find(x => x.idx === k.res) : null;
+    return `<div class="rrow">${spIcon(k.sp, spN(k.sp), "medal", 18).replace('class="medal"', 'class="medal" style="width:20px;height:20px"')}<span>${esc(spN(k.sp))}</span>
+      <span>${MEDAL[k.tier] || ""}</span><b>${nf(k.score, 1)} ${t("pts")}</b><span class="s">${esc(furN(k.fur))}</span>
+      <span class="s">${new Date(k.t * 1000).toLocaleDateString(LOC())}</span><span class="s">${r ? esc(resN(r.key, r.name)) : ""}</span></div>`;
+  }).join("") : `<div class="nodata">${t("noRecord")}</div>`;
+}
+
+/* ---------- raccourci clavier ---------- */
+const VKN = k => k >= 0x70 && k <= 0x7B ? "F" + (k - 0x6F) : String.fromCharCode(k);
+function hotCombo(m, k) {
+  const p = []; if (m & 2) p.push("Ctrl"); if (m & 1) p.push("Alt"); if (m & 4) p.push(LANG === "fr" ? "Maj" : "Shift");
+  return [...p, VKN(k)].map(x => `<kbd>${x}</kbd>`).join(" + ");
+}
+function hotProblem(m, k) {
+  const letter = k >= 65 && k <= 90, digit = k >= 48 && k <= 57, fkey = k >= 0x70 && k <= 0x7B;
+  if (!letter && !digit && !fkey) return "hotErrKey";
+  const n = [1, 2, 4].filter(b => m & b).length;
+  if (!n || (n < 2 && !fkey)) return "hotErrMods";
+  if (k === 0x73) return "hotErrDanger";
+  if ((m & 3) === 3 && !(m & 4) && (digit || k === 69)) return "hotErrAltGr";
+  return "";
+}
+async function applyHotkey(showOk) {
+  if (!window.cotwHotkey) return;
+  let ok = true;
+  try { ok = await window.cotwHotkey(S.set.hotkey !== false, S.set.hotkeyMods, S.set.hotkeyKey); } catch (e) {}
+  if ($("hotMsg")) { $("hotMsg").textContent = ok ? (showOk ? t("hotOk") : "") : t("hotBusy"); $("hotMsg").style.color = ok ? "var(--muted)" : "#ff6b6b"; }
+}
+function hotkey(wasHidden) {
+  if (wasHidden || !document.body.classList.contains("compact")) { setCompact(true, false); return; }
+  if (window.cotwHide) window.cotwHide();
+}
+let hotCapture = null;
+document.addEventListener("keydown", e => {
+  if (!hotCapture) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.key === "Escape") { hotCapture(null); return; }
+  if (["Control", "Alt", "Shift", "Meta", "AltGraph"].includes(e.key)) return;
+  const m = (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.shiftKey ? 4 : 0);
+  hotCapture({m, k: e.keyCode});
+}, true);
+
+/* ---------- à propos et mises à jour ---------- */
+const ABOUT = {version: "", credits: ""};
+const U = {info: null, shown: "", poll: null};
+function mdNotes(txt) {
+  const out = []; let inList = false;
+  (txt || "").split("\n").forEach(l => {
+    const x = l.trim(); if (!x) return;
+    const fmt = y => esc(y).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
+    if (/^[-*] /.test(x)) { if (!inList) { out.push("<ul>"); inList = true; } out.push(`<li>${fmt(x.slice(2))}</li>`); return; }
+    if (inList) { out.push("</ul>"); inList = false; }
+    out.push(/^#+ /.test(x) ? `<h5>${fmt(x.replace(/^#+ /, ""))}</h5>` : `<div>${fmt(x)}</div>`);
+  });
+  if (inList) out.push("</ul>");
+  return out.join("");
+}
+const notesOf = i => LANG === "fr" ? i.notesFr : i.notesEn;
+function updLineText(i) {
+  if (!i) return "";
+  if (i.available) return t("updAvail", i.latest);
+  if (i.error === "offline") return t("updOffline");
+  if (i.error === "norelease") return t("updNoRel");
+  if (i.error) return t("updErr", i.error);
+  return t("upToDate", i.current);
+}
+async function checkUpdates(force, announce) {
+  if ($("updLine")) $("updLine").textContent = t("checking");
+  try { U.info = await (await fetch("/api/update/check" + (force ? "?force=1" : ""))).json(); } catch (e) { return; }
+  $("setBtn").classList.toggle("upd", !!U.info.available);
+  if ($("updLine")) $("updLine").textContent = updLineText(U.info);
+  if (U.info.available && (force || (announce && U.shown !== U.info.latest))) { U.shown = U.info.latest; showUpdate(); }
+}
+function showUpdate() {
+  const i = U.info; if (!i) return;
+  $("updTitle").textContent = t("updAvail", i.latest);
+  $("updSub").textContent = t("updSub", i.current, i.latest, i.date ? new Date(i.date).toLocaleDateString(LOC()) : "");
+  $("updNotes").innerHTML = mdNotes(notesOf(i)); $("updBar").hidden = true; $("updState").textContent = "";
+  $("updBtns").hidden = false; $("updModal").hidden = false;
+}
+$("updGo").onclick = async () => {
+  $("updBtns").hidden = true; $("updBar").hidden = false;
+  await fetch("/api/update/apply", {method: "POST"});
+  clearInterval(U.poll);
+  U.poll = setInterval(async () => {
+    let st; try { st = await (await fetch("/api/update/status")).json(); } catch (e) { return; } // le serveur redémarre
+    $("updBar").firstElementChild.style.width = (st.pct || 0) + "%";
+    $("updState").textContent = st.state === "downloading" ? t("updDl", st.pct || 0) : st.state === "installing" ? t("updInst") : st.state === "restarting" ? t("updRestart") : st.state === "error" ? t("updErr", st.error) : "";
+    if (st.state === "error") { clearInterval(U.poll); $("updBtns").hidden = false; }
+    if (st.state === "restarting") { clearInterval(U.poll); waitRestart(); }
+  }, 500);
+};
+function waitRestart() {
+  let tries = 0;
+  const it = setInterval(async () => {
+    tries++;
+    try {
+      const a = await (await fetch("/api/about", {cache: "no-store"})).json();
+      if (a.version && a.version !== ABOUT.version) { clearInterval(it); location.reload(); }
+    } catch (e) {}
+    if (tries > 60) clearInterval(it);
+  }, 1000);
+}
+async function initAbout() {
+  try { Object.assign(ABOUT, await (await fetch("/api/about")).json()); } catch (e) {}
+  try {
+    const w = await (await fetch("/api/whatsnew")).json();
+    if (w.version) {
+      $("updTitle").textContent = t("updDone", w.version);
+      $("updSub").textContent = t("updWhatsNew");
+      $("updNotes").innerHTML = mdNotes(LANG === "fr" ? w.fr : w.en); $("updBar").hidden = true; $("updState").textContent = "";
+      $("updBtns").hidden = true; $("updModal").hidden = false;
+      fetch("/api/whatsnew", {method: "POST"});
+    }
+  } catch (e) {}
+  if (S.set.autoUpdate !== false) {
+    setTimeout(() => checkUpdates(false, true), 4000);
+    setInterval(() => checkUpdates(false, true), 6 * 3600 * 1000);
+  }
+}
+function renderAbout() {
+  $("aVer").textContent = "v" + (ABOUT.version || "");
+  $("aCred").textContent = t("credits", ABOUT.credits || "Lougan & Griidy");
+  $("updLine").textContent = updLineText(U.info);
+  $("updCheck").onclick = () => checkUpdates(true, false);
+  $("cUpd").checked = S.set.autoUpdate !== false; $("cUpd").onchange = e => changeSetting({autoUpdate: e.target.checked});
+  $("openRel").onclick = () => fetch("/api/open?what=releases", {method: "POST"});
+  $("openRepo").onclick = () => fetch("/api/open?what=repo", {method: "POST"});
+}
+
+/* info-bulle des barres */
+document.addEventListener("mousemove", e => {
+  const x = e.target.closest && e.target.closest("[data-tip]");
+  const tip = $("tip");
+  if (!x) { tip.style.display = "none"; return; }
+  tip.textContent = x.dataset.tip; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+(async () => {
+  await loadSettings();
+  try { GN = await (await fetch("/api/i18n")).json(); } catch (e) {}
+  applyStatic();
+  applyHotkey(false);
+  connect();
+  refresh();
+  initAbout();
+})();
+</script>
+</body>
+</html>

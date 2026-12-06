@@ -1,0 +1,91 @@
+COTW TRACKER — theHunter: Call of the Wild
+===========================================
+
+Lancement
+---------
+Double-clique sur COTW_Tracker.exe. C'est tout : il trouve tout seul tes sauvegardes
+(Documents\Avalanche Studios\COTW\Saves) et suit la réserve sur laquelle tu joues.
+Lance-le avant ou pendant ta partie et laisse-le ouvert (deuxième écran idéal).
+
+Ce qu'il affiche
+----------------
+- Fil en direct (au centre) : chaque animal qui apparaît ou disparaît sur la réserve,
+  avec l'heure de ton PC, le niveau, le sexe, le poids, le score (TR), la médaille et la
+  fourrure. Vert = apparu, rouge = disparu, orange = abattu par toi.
+  Filtres : « Or et + », « Rares », « Cette espèce », « Apparitions seules ».
+- Fiche espèce (à gauche) : population, mâles/femelles, diamants, fourrures très rares
+  (★ violet) et rares (☆ bleu), Great Ones, chances de chaque fourrure.
+- Zones de besoin : horaires manger / boire / repos de l'espèce, le créneau en cours
+  est surligné selon l'heure dans le jeu.
+- Réserve (à droite) : total d'animaux, heure en jeu, série de prélèvements, animaux non
+  récupérés. Le menu permet de consulter une autre réserve.
+- En bas : groupes (« Groupe de 8 »…, ★ = contient un diamant, Great One ou très rare),
+  solitaires, et le détail de chaque individu (niveau, poids, TR, médaille, fourrure).
+- Mode compact (bouton « ⧉ Mode compact » en haut du fil) : petite fenêtre toujours
+  au premier plan qui n'affiche que le fil en direct, pratique pendant que tu joues.
+  « ⤢ Agrandir » revient à l'affichage complet. Le tracker se souvient de ton choix.
+- « Meilleurs animaux » : tous les diamants, Great Ones et très rares vivants sur la réserve.
+- « 📊 Statistiques » (panneau de la réserve) : diagrammes pour aujourd'hui, cette
+  semaine, ce mois et au total — animaux chassés par espèce, armes utilisées,
+  historique des sessions de chasse, précision, animaux tués en une balle et plus long
+  tir vital par arme (clique sur un en-tête de colonne pour trier).
+  Les armes « au total » viennent des compteurs du jeu ; pour le jour, la
+  semaine et le mois, elles sont comptées pendant que le tracker est ouvert.
+- Résumé de session : quand tu fermes le jeu, le tracker fait le bilan de ta partie
+  (durée, prélèvements, meilleur trophée, armes, précision). Tu peux copier l'image
+  pour la coller dans Discord/WhatsApp, ou l'enregistrer (Images\COTW Tracker).
+  Les sessions de moins de 10 min sans prélèvement ne sont pas gardées.
+- « ⚙ Paramètres » (en bas à droite) :
+  · langue (Français / English, noms des animaux compris) ;
+  · thème de couleur (Orange chasse, Vert lichen, Bleu acier, Rouge cerf, Améthyste,
+    Sarcelle, Sable doré, Argent) ;
+  · résumé de session (automatique, demander, jamais) ;
+  · unités : poids en kg ou lb, distances en mètres ou yards ;
+  · format de l'heure : 24 h ou 12 h (AM/PM) ;
+  · mode compact : toujours au premier plan ou non, opacité, taille du texte ;
+  · lancer avec Windows : le tracker démarre caché près de l'horloge et s'ouvre quand
+    tu lances le jeu (option). Fermer la fenêtre (✕) le renvoie près de l'horloge ;
+    clic droit sur son icône → Quitter pour l'arrêter.
+  · raccourci clavier (Ctrl + Alt + T par défaut, modifiable) : affiche ou cache la
+    petite fenêtre du mode compact, même en jeu. Les combinaisons dangereuses
+    (Alt+F4…) ou qui servent à AltGr (@ # € …) sont refusées.
+  Pour voir le mode compact par-dessus le jeu, mets le jeu en « fenêtré plein écran ».
+- « Tableau de chasse » : tous tes prélèvements, avec import / export.
+- « 🔍 Recherche » (panneau du bas, à droite) : cherche un animal dans TOUTES tes réserves
+  (espèce, sexe, fourrure, Great One / diamant / or / très rare / rare). Clique sur une
+  ligne pour ouvrir la réserve et l'espèce.
+- Records personnels : ton meilleur trophée par espèce (Statistiques et fiche espèce) ;
+  le résumé de session signale chaque « Nouveau record ! ».
+
+Bon à savoir
+------------
+- Le fil se met à jour dès que le jeu enregistre la population (le jeu l'écrit
+  régulièrement pendant que tu joues ; le tracker vérifie toutes les 0,4 s).
+- Il est en lecture seule : il ne modifie jamais tes sauvegardes.
+- Tes données (prélèvements, fil) sont dans %APPDATA%\COTW Tracker.
+- Le dossier « icons » à côté de l'exe donne les icônes des espèces. Sans lui,
+  le tracker affiche des hexagones avec les initiales.
+- Nécessite le composant Microsoft Edge WebView2, déjà présent sur Windows 10/11 à jour.
+  S'il manque, le tracker s'ouvre dans ton navigateur.
+
+ENGLISH (short)
+---------------
+Double-click COTW_Tracker.exe and keep it open while you play: it finds your saves on
+its own and follows the reserve you are on (live spawn feed, species card, need zones,
+groups, best animals, harvest log, statistics, end-of-session summary).
+The language follows Windows by default. To change it, click « ⚙ Settings » /
+« ⚙ Paramètres » (bottom right): the whole interface switches, including animal, fur
+and reserve names.
+
+Mises à jour
+------------
+Le tracker vérifie tout seul s'il existe une nouvelle version (réglable dans
+« ⚙ Paramètres → À propos »). Si c'est le cas, une fenêtre montre les nouveautés :
+clique sur « Mettre à jour maintenant » et il se met à jour puis redémarre.
+Page du projet : https://github.com/Apex-Hunters/COTW-Tracker
+
+Crédits
+-------
+Créé par Lougan & Griidy.
+Données espèces : fichiers du jeu + Animal Population Changer – Revived (licence MIT).
+Algorithme des fourrures : xpltive / 0xSthSth1337.
