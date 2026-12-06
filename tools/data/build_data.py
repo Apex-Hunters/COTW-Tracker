@@ -14,7 +14,7 @@ from jhash import hash32
 
 # Dossier « org » du COTW Mod Builder (fichiers d'origine du jeu) et fichier de textes du jeu
 ORG = Path(os.environ.get("COTW_ORG", "/mnt/user-data/uploads/d/_COTW modbuilder/_internal/org"))
-APC = Path("/home/claude/ext/apc/apc/config")
+APC = Path(os.environ.get("COTW_APC", "apc/config"))  # dossier config d'Animal Population Changer – Revived
 
 animals = json.load(open(APC / "animal_details.json"))
 names = json.load(open(APC / "animal_names.json"))
