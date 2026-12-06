@@ -24,6 +24,12 @@ Ce qu'il affiche
 - Mode compact (bouton « ⧉ Mode compact » en haut du fil) : petite fenêtre toujours
   au premier plan qui n'affiche que le fil en direct, pratique pendant que tu joues.
   « ⤢ Agrandir » revient à l'affichage complet. Le tracker se souvient de ton choix.
+  La petite fenêtre s'ouvre en haut à gauche de l'écran ; si tu la déplaces, elle
+  revient ensuite au même endroit.
+- Notifications : pendant que tu joues, une bulle s'affiche en haut à gauche de l'écran
+  pendant 10 s à chaque apparition (vert), disparition (rouge) ou bête abattue (orange),
+  avec la médaille si c'est or ou mieux, puis s'efface en fondu (10 bulles au maximum).
+  Les filtres du fil (Or et +, Rares, Cette espèce, Apparitions seules) s'appliquent.
 - « Meilleurs animaux » : tous les diamants, Great Ones et très rares vivants sur la réserve.
 - « 📊 Statistiques » (panneau de la réserve) : diagrammes pour aujourd'hui, cette
   semaine, ce mois et au total — animaux chassés par espèce, armes utilisées,
@@ -42,14 +48,18 @@ Ce qu'il affiche
   · résumé de session (automatique, demander, jamais) ;
   · unités : poids en kg ou lb, distances en mètres ou yards ;
   · format de l'heure : 24 h ou 12 h (AM/PM) ;
-  · mode compact : toujours au premier plan ou non, opacité, taille du texte ;
+  · affichage en jeu : Compact, Notifications, Les deux ou Aucun ;
+  · mode compact : toujours au premier plan ou non, opacité, taille du texte (elle
+    s'applique aussi aux bulles de notification) ;
   · lancer avec Windows : le tracker démarre caché près de l'horloge et s'ouvre quand
     tu lances le jeu (option). Fermer la fenêtre (✕) le renvoie près de l'horloge ;
     clic droit sur son icône → Quitter pour l'arrêter.
-  · raccourci clavier (Ctrl + Alt + T par défaut, modifiable) : affiche ou cache la
-    petite fenêtre du mode compact, même en jeu. Les combinaisons dangereuses
+  · raccourci clavier (Ctrl + Alt + T par défaut, modifiable) : passe d'un affichage en
+    jeu à l'autre (Compact → Notifications → Les deux → Aucun), même en jeu. Une bulle
+    indique l'affichage choisi. Les combinaisons dangereuses
     (Alt+F4…) ou qui servent à AltGr (@ # € …) sont refusées.
-  Pour voir le mode compact par-dessus le jeu, mets le jeu en « fenêtré plein écran ».
+  Pour voir le mode compact et les bulles par-dessus le jeu, mets le jeu en
+  « fenêtré plein écran ».
 - « Tableau de chasse » : tous tes prélèvements, avec import / export.
 - « 🔍 Recherche » (panneau du bas, à droite) : cherche un animal dans TOUTES tes réserves
   (espèce, sexe, fourrure, Great One / diamant / or / très rare / rare). Clique sur une

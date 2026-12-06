@@ -328,6 +328,9 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
         <div class="setrow"><span data-t="weightL"></span><div class="seg2" id="segWeight"><button data-v="kg">kg</button><button data-v="lb">lb</button></div></div>
         <div class="setrow"><span data-t="distL"></span><div class="seg2" id="segDist"><button data-v="m" data-t="meters"></button><button data-v="yd" data-t="yards"></button></div></div></div>
       <div class="opt"><b data-t="clockFmt"></b><div class="seg2" id="segClock"><button data-v="24">24 h · 20:30</button><button data-v="12">12 h · 8:30 PM</button></div></div>
+      <div class="opt"><b data-t="ovlT"></b>
+        <div class="seg2" id="segOverlay"><button data-v="compact" data-t="ovl_compact"></button><button data-v="notif" data-t="ovl_notif"></button><button data-v="both" data-t="ovl_both"></button><button data-v="none" data-t="ovl_none"></button></div>
+        <div class="note" data-t="ovlNote"></div></div>
       <div class="opt"><b data-t="compactOpt"></b>
         <label class="setrow chk"><span data-t="compactTop"></span><input type="checkbox" id="cTop"></label>
         <div class="setrow"><span><span data-t="opacity"></span> <b id="vAlpha"></b></span><input type="range" id="cAlpha" min="40" max="100" step="5"></div>
@@ -419,7 +422,10 @@ const K = {
   searchHint: ["Cherche dans toutes tes réserves. Les réserves jamais visitées n'ont pas encore de population. Clique sur une ligne pour l'afficher.", "Searches all your reserves. Reserves you never visited have no population yet. Click a row to open it."],
   solo: ["solitaire", "solitary"], inGroup: [n => `groupe de ${n}`, n => `group of ${n}`],
   hotkeyT: ["Raccourci clavier", "Keyboard shortcut"], hotkeyOn: ["Activer le raccourci", "Enable the shortcut"], change: ["Modifier", "Change"],
-  hotkeyNote: ["Marche même en jeu : affiche ou cache la petite fenêtre du mode compact. Combinaisons possibles : deux touches parmi Ctrl, Alt, Maj + une lettre ou un chiffre, ou une touche + F1 à F12.", "Works in game: shows or hides the small compact window. Allowed: two of Ctrl, Alt, Shift + a letter or digit, or one of them + F1 to F12."],
+  hotkeyNote: ["Marche même en jeu : passe d'un affichage à l'autre (Compact → Notifications → Les deux → Aucun). Combinaisons possibles : deux touches parmi Ctrl, Alt, Maj + une lettre ou un chiffre, ou une touche + F1 à F12.", "Works in game: switches the in-game display (Compact → Notifications → Both → None). Allowed: two of Ctrl, Alt, Shift + a letter or digit, or one of them + F1 to F12."],
+  ovlT: ["Affichage en jeu", "In-game display"], ovl_compact: ["Compact", "Compact"], ovl_notif: ["Notifications", "Notifications"], ovl_both: ["Les deux", "Both"], ovl_none: ["Aucun", "None"],
+  ovlNote: ["Compact : la petite fenêtre avec le fil. Notifications : une bulle en haut à gauche pendant 10 s à chaque apparition, disparition ou bête abattue (les filtres du fil s'appliquent). Le raccourci clavier passe d'un affichage à l'autre.", "Compact: the small window with the feed. Notifications: a bubble in the top-left corner for 10 s on each spawn, despawn or kill (the feed filters apply). The keyboard shortcut switches between displays."],
+  ovlNow: [m => `Affichage en jeu : ${m}`, m => `In-game display: ${m}`],
   hotPress: ["Appuie sur la nouvelle combinaison… (Échap pour annuler)", "Press the new combination… (Esc to cancel)"],
   hotErrKey: ["Touche non permise : utilise une lettre, un chiffre ou F1 à F12.", "Key not allowed: use a letter, a digit or F1 to F12."],
   hotErrMods: ["Il faut deux touches parmi Ctrl, Alt et Maj (ou une seule avec F1 à F12).", "Use two of Ctrl, Alt and Shift (or one with F1 to F12)."],
@@ -571,6 +577,7 @@ async function refresh() {
     const r = await fetch("/api/state" + (S.res >= 0 ? "?res=" + S.res : ""));
     S.v = await r.json();
     try { render(); } catch (e) { console.error(e); }
+    try { notifyNew(); } catch (e) { console.error(e); }
     checkPending();
   } catch (e) { console.error(e); }
   busy = false;
@@ -808,6 +815,7 @@ function renderSettings() {
   $("themeList").innerHTML = THEMES.map(([k, a, , fr, en]) => `<button class="th ${curTheme()[0] === k ? "on" : ""}" data-k="${k}"><i style="background:${a}"></i>${LANG === "fr" ? fr : en}</button>`).join("");
   $("themeList").querySelectorAll(".th").forEach(b => b.onclick = () => changeSetting({theme: b.dataset.k}));
   seg("segWeight", "weight"); seg("segDist", "dist"); seg("segClock", "clock");
+  $("segOverlay").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === (S.set.overlay || "compact")); b.onclick = async () => { await changeSetting({overlay: b.dataset.v}); applyOverlay(b.dataset.v, false); }; });
   $("cTop").checked = S.set.compactTop !== false; $("cTop").onchange = e => changeSetting({compactTop: e.target.checked});
   $("cAlpha").value = S.set.compactAlpha; $("vAlpha").textContent = pct(S.set.compactAlpha);
   $("cAlpha").oninput = e => $("vAlpha").textContent = pct(+e.target.value); $("cAlpha").onchange = e => changeSetting({compactAlpha: +e.target.value});
@@ -1225,9 +1233,92 @@ async function applyHotkey(showOk) {
   try { ok = await window.cotwHotkey(S.set.hotkey !== false, S.set.hotkeyMods, S.set.hotkeyKey); } catch (e) {}
   if ($("hotMsg")) { $("hotMsg").textContent = ok ? (showOk ? t("hotOk") : "") : t("hotBusy"); $("hotMsg").style.color = ok ? "var(--muted)" : "#ff6b6b"; }
 }
-function hotkey(wasHidden) {
-  if (wasHidden || !document.body.classList.contains("compact")) { setCompact(true, false); return; }
-  if (window.cotwHide) window.cotwHide();
+// Le raccourci passe d'un affichage en jeu à l'autre : Compact → Notifications → Les deux → Aucun.
+const OVL = ["compact", "notif", "both", "none"];
+async function hotkey(wasHidden) {
+  const next = OVL[(OVL.indexOf(S.set.overlay || "compact") + 1) % OVL.length];
+  await saveSetting({overlay: next});
+  applyOverlay(next, true);
+  notifyInfo(t("ovlNow", t("ovl_" + next)));
+}
+function applyOverlay(mode, fromHotkey) {
+  if (!["notif", "both"].includes(mode) && window.cotwNotifClear) window.cotwNotifClear();
+  if (!fromHotkey) return;
+  const isC = document.body.classList.contains("compact");
+  if (mode === "compact" || mode === "both") {
+    if (window.cotwShowQuiet) window.cotwShowQuiet();
+    if (!isC) setCompact(true, false);
+  } else if (isC) {
+    setCompact(false, false);
+    if (window.cotwHide) window.cotwHide();
+  }
+}
+
+/* ---------- bulles de notification (affichées par-dessus le jeu) ---------- */
+const NB = {
+  spawn: {bg: "rgba(23,58,35,0.93)", bd: "#58e07a"},
+  harvest: {bg: "rgba(74,42,18,0.93)", bd: "#ffab4a"},
+  gone: {bg: "rgba(61,26,29,0.93)", bd: "#ff5d5d"},
+  info: {bg: "rgba(23,26,29,0.93)", bd: "#9aa3a8"},
+};
+const MEDAL_IMG = {};
+["gold", "diamond", "go"].forEach(k => {
+  const i = new Image();
+  i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(MEDAL[k].replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" '));
+  MEDAL_IMG[k] = i;
+});
+const NT = {seen: null};
+// Dessine une bulle (segments de texte colorés + médaille) et l'envoie à la fenêtre Windows.
+function sendBubble(kind, parts) {
+  if (!window.cotwNotify) return;
+  const s = (window.devicePixelRatio || 1) * (S.set.compactZoom || 100) / 100;
+  const cv = document.createElement("canvas"), cx = cv.getContext("2d");
+  const fnt = p => p.b ? `700 ${13 * s}px "Segoe UI", sans-serif` : `${13 * s}px Consolas, "Cascadia Mono", monospace`;
+  const padX = 13 * s, gap = 10 * s, h = Math.round(32 * s), med = 17 * s;
+  let w = padX * 2;
+  parts.forEach((p, i) => { cx.font = fnt(p); p.w = p.img ? med : cx.measureText(p.txt).width; w += p.w + (i ? gap : 0); });
+  cv.width = Math.ceil(w); cv.height = h;
+  const c = NB[kind] || NB.info, r = 10 * s, lw = 1.5 * s;
+  cx.beginPath(); cx.roundRect(lw / 2, lw / 2, cv.width - lw, h - lw, r);
+  cx.fillStyle = c.bg; cx.fill(); cx.lineWidth = lw; cx.strokeStyle = c.bd; cx.stroke();
+  let x = padX;
+  cx.textBaseline = "middle";
+  parts.forEach(p => {
+    if (p.img) { if (p.img.complete && p.img.naturalWidth) cx.drawImage(p.img, x, (h - med) / 2, med, med); }
+    else { cx.font = fnt(p); cx.fillStyle = p.c || "#e9ecee"; cx.fillText(p.txt, x, h / 2 + s); }
+    x += p.w + gap;
+  });
+  try { window.cotwNotify(cv.toDataURL("image/png").split(",")[1]); } catch (e) {}
+}
+function notifyInfo(txt) { sendBubble("info", [{txt, b: true}]); }
+function notifyEvent(e) {
+  const css = getComputedStyle(document.body), cv = n => css.getPropertyValue(n).trim() || "#e9ecee";
+  const furC = [null, cv("--unc"), cv("--rare"), cv("--vrare")][e.r] || "#e9ecee";
+  const parts = [
+    {txt: t(TYPEK[e.type]), b: true, c: NB[e.type] ? NB[e.type].bd : "#e9ecee"},
+    {txt: clock(e.t)}, {txt: `${t("lvlShort")} ${e.lvl}`},
+    {txt: `${e.g === "m" ? "♂" : "♀"} ${spN(e.sp)}`, c: undefined},
+    {txt: `${wt(e.w)} ${S.set.weight === "lb" ? "lb" : "kg"}`}, {txt: `TR ${nf(e.tr, 1)}`},
+  ];
+  if (["gold", "diamond", "go"].includes(e.medal) && MEDAL_IMG[e.medal]) parts.push({img: MEDAL_IMG[e.medal]});
+  parts.push({txt: `[${furN(e.fur)}]`, c: furC});
+  sendBubble(e.type, parts);
+}
+// Nouvelles lignes du fil depuis le dernier passage → une bulle chacune (si le mode le demande).
+// Une bête « disparue » qui devient « abattue » (tir reconnu après coup) donne aussi une bulle.
+function notifyNew() {
+  const v = S.v; if (!v) return;
+  const evs = v.events || [], key = e => `${e.t}|${e.sp}|${e.tr}|${e.g}|${e.lvl}`;
+  const prev = NT.res === v.reserve ? NT.seen : null, seen = new Map();
+  evs.forEach(e => seen.set(key(e), e.type));
+  NT.seen = seen; NT.res = v.reserve;
+  if (!prev || !["notif", "both"].includes(S.set.overlay) || !v.playing || v.reserve !== v.current) return;
+  const now = Date.now();
+  evs.filter(e => {
+    const was = prev.get(key(e));
+    if (was === undefined) return now - e.t < 120000;
+    return was !== e.type && e.type === "harvest" && now - e.t < 600000;
+  }).filter(evPass).sort((a, b) => a.t - b.t).forEach(notifyEvent);
 }
 let hotCapture = null;
 document.addEventListener("keydown", e => {

@@ -96,6 +96,19 @@ type winUI struct {
 	saved          rect
 	wasMax, compct bool
 	zoom           int
+	mo             *Monitor
+	hk             *hotkeyThread
+	notif          *notifier
+}
+
+// saveCompactPos mémorise où se trouve la petite fenêtre (pour la remettre au même endroit).
+func (u *winUI) saveCompactPos() {
+	if !u.compct || u.mo == nil {
+		return
+	}
+	var r rect
+	pGetWindowRect.Call(u.hwnd, uintptr(unsafe.Pointer(&r)))
+	go u.mo.setCompactPos(int(r.L), int(r.T))
 }
 
 func (u *winUI) visible() bool {
@@ -125,13 +138,8 @@ func (u *winUI) proc(hwnd, msg, wp, lp uintptr) uintptr {
 			pShowWindow.Call(hwnd, 0) // SW_HIDE : le tracker continue près de l'horloge
 			return 0
 		}
-	case 0x0312: // WM_HOTKEY : afficher / cacher la petite fenêtre du mode compact
-		wasHidden := !u.visible()
-		if wasHidden {
-			u.show(false)
-		}
-		u.w.Eval(fmt.Sprintf("hotkey(%v)", wasHidden))
-		return 0
+	case 0x0232: // WM_EXITSIZEMOVE : la petite fenêtre a été déplacée
+		u.saveCompactPos()
 	case trayMsg:
 		switch lp & 0xffff {
 		case 0x0202, 0x0203: // clic gauche / double-clic
@@ -217,17 +225,15 @@ func (u *winUI) compact(on, top bool, alpha, zoom int) {
 			zoom = 100
 		}
 		cw, ch := int32(640*uintptr(zoom)/100*dpi/96), int32(440*dpi/96) // plus large si le texte est agrandi
-		x, y := u.saved.R-cw, u.saved.T
-		if x < 0 {
-			x = 0
-		}
+		x, y := u.compactOrigin()
 		pSetWindowPos.Call(hwnd, 0, uintptr(x), uintptr(y), uintptr(cw), uintptr(ch), 0x0040|0x0004) // SWP_SHOWWINDOW|SWP_NOZORDER
 	} else if on && u.compct && zoom != u.zoom && zoom >= 80 && zoom <= 150 {
 		var r rect // taille du texte changée : on élargit ou rétrécit la petite fenêtre
 		pGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&r)))
 		nw := (r.R - r.L) * int32(zoom) / int32(u.zoom)
-		pSetWindowPos.Call(hwnd, 0, uintptr(r.R-nw), uintptr(r.T), uintptr(nw), uintptr(r.B-r.T), 0x0004|0x0010)
+		pSetWindowPos.Call(hwnd, 0, uintptr(r.L), uintptr(r.T), uintptr(nw), uintptr(r.B-r.T), 0x0004|0x0010)
 	} else if !on && u.compct {
+		u.saveCompactPos()
 		pSetWindowPos.Call(hwnd, ^uintptr(1), uintptr(u.saved.L), uintptr(u.saved.T), uintptr(u.saved.R-u.saved.L), uintptr(u.saved.B-u.saved.T), 0x0040)
 		if u.wasMax {
 			pShowWindow.Call(hwnd, 3)
@@ -251,6 +257,27 @@ func (u *winUI) compact(on, top bool, alpha, zoom int) {
 	} else if ex&wsExLayer != 0 {
 		pSetWindowLongPtr.Call(hwnd, gwlExStyl, ex&^wsExLayer)
 	}
+}
+
+// compactOrigin : position de la petite fenêtre. Celle mémorisée si elle est encore sur un écran,
+// sinon en haut à gauche de l'écran où se trouve la fenêtre (le jeu affiche ses infos à droite).
+func (u *winUI) compactOrigin() (int32, int32) {
+	if u.mo != nil {
+		u.mo.mu.Lock()
+		st := u.mo.settings
+		u.mo.mu.Unlock()
+		if st.CompactPos {
+			pt := uintptr(uint32(int32(st.CompactX+40))) | uintptr(uint32(int32(st.CompactY+20)))<<32
+			if m, _, _ := pMonitorFromPoint.Call(pt, 0); m != 0 { // MONITOR_DEFAULTTONULL
+				return int32(st.CompactX), int32(st.CompactY)
+			}
+		}
+	}
+	mon, _, _ := pMonitorFromWindow.Call(u.hwnd, 1)
+	var mi monitorInfo
+	mi.CbSize = uint32(unsafe.Sizeof(mi))
+	pGetMonitorInfo.Call(mon, uintptr(unsafe.Pointer(&mi)))
+	return mi.Work.L, mi.Work.T
 }
 
 func isFrench(s Settings) bool {
@@ -326,7 +353,11 @@ func main() {
 		return
 	}
 	defer w.Destroy()
-	u := &winUI{w: w, hwnd: uintptr(w.Window()), french: isFrench(st)}
+	u := &winUI{w: w, hwnd: uintptr(w.Window()), french: isFrench(st), mo: mo}
+	u.notif = &notifier{ui: u}
+	u.hk = startHotkeyThread(func() {
+		w.Dispatch(func() { u.w.Eval(fmt.Sprintf("hotkey(%v)", !u.visible())) })
+	})
 	u.orig, _, _ = pGetWindowLongPtr.Call(u.hwnd, gwlpProc)
 	pSetWindowLongPtr.Call(u.hwnd, gwlpProc, syscall.NewCallback(u.proc))
 	u.setTray(st.Autostart || background)
@@ -348,7 +379,8 @@ func main() {
 			}
 			u.quitting = true
 			u.setTray(false)
-			pUnregisterHotKey.Call(u.hwnd, 1)
+			u.hk.set(false, 0, 0)
+			u.notif.clear()
 			w.Terminate()
 		})
 	}
@@ -368,12 +400,18 @@ func main() {
 	}
 	w.Bind("cotwCompact", func(on, top bool, alpha, zoom int) { u.compact(on, top, alpha, zoom) })
 	w.Bind("cotwHotkey", func(on bool, mods, key int) bool {
-		pUnregisterHotKey.Call(u.hwnd, 1)
 		if !on || hotkeyProblem(mods, key) != "" {
+			u.hk.set(false, 0, 0)
 			return true
 		}
-		r, _, _ := pRegisterHotKey.Call(u.hwnd, 1, uintptr(mods)|0x4000, uintptr(key)) // MOD_NOREPEAT
-		return r != 0                                                                  // false : déjà pris par une autre application
+		return u.hk.set(true, mods, key) // false : déjà pris par une autre application
+	})
+	w.Bind("cotwNotify", func(png string) { u.notif.add(png) })
+	w.Bind("cotwNotifClear", func() { u.notif.clear() })
+	w.Bind("cotwShowQuiet", func() {
+		if !u.visible() {
+			u.show(false)
+		}
 	})
 	w.Bind("cotwHide", func() {
 		if u.tray {
@@ -388,6 +426,7 @@ func main() {
 	})
 	w.Navigate(url)
 	w.Run()
-	pUnregisterHotKey.Call(u.hwnd, 1)
+	u.hk.set(false, 0, 0)
+	u.notif.clear()
 	u.setTray(false)
 }

@@ -14,7 +14,7 @@ COTW Tracker est un petit logiciel Windows (un seul `.exe`, sans installation) q
 
 ### Fonctions
 
-- **Fil en direct** des apparitions, disparitions et animaux abattus, avec un **mode compact** à garder par-dessus le jeu
+- **Fil en direct** des apparitions, disparitions et animaux abattus, avec un **mode compact** à garder par-dessus le jeu et des **bulles de notification** en jeu
 - **Fiche espèce** : effectifs, diamants, fourrures rares, zones de besoin et leurs horaires
 - **Groupes et individus** de chaque espèce, **meilleurs animaux** vivants sur la réserve
 - **🔍 Recherche multi-réserves** : où trouver un diamant, un Great One ou une fourrure précise
@@ -41,7 +41,7 @@ COTW Tracker is a small Windows app (a single `.exe`, no install) that reads you
 
 ### Features
 
-- **Live feed** of spawns, despawns and kills, with a **compact mode** to keep on top of the game
+- **Live feed** of spawns, despawns and kills, with a **compact mode** to keep on top of the game and in-game **notification bubbles**
 - **Species card**: numbers, diamonds, rare furs, need zones and their schedule
 - **Groups and individuals** of each species, **best animals** alive on the reserve
 - **🔍 Multi-reserve search**: where to find a diamond, a Great One or a specific fur

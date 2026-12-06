@@ -1,5 +1,19 @@
 # Journal des modifications / Changelog
 
+## v1.2.0 — 2026-12-06
+
+### 🇫🇷 Français
+- **Notifications en jeu** : une bulle aux bords arrondis s'affiche en haut à gauche de l'écran pendant 10 s à chaque apparition (vert), disparition (rouge) ou bête abattue (orange), avec la médaille si c'est or ou mieux, puis s'efface en fondu. Jusqu'à 10 bulles à la fois. Les filtres du fil s'appliquent aussi aux bulles.
+- **Affichage en jeu** (Paramètres) : choisis entre **Compact**, **Notifications**, **Les deux** ou **Aucun**.
+- **Raccourci clavier** : il passe maintenant d'un affichage à l'autre, avec une bulle qui indique ton choix. **Correction** : le raccourci n'était pas toujours reçu ; il est désormais géré à part de la fenêtre.
+- **Mode compact** : la petite fenêtre s'ouvre en haut à gauche (les infos du jeu sont à droite) et revient à l'endroit où tu l'as déplacée.
+
+### 🇬🇧 English
+- **In-game notifications**: a rounded bubble shows in the top-left corner of the screen for 10 s on each spawn (green), despawn (red) or kill (orange), with the medal when it's gold or better, then fades out. Up to 10 bubbles at once. The feed filters also apply to bubbles.
+- **In-game display** (Settings): choose **Compact**, **Notifications**, **Both** or **None**.
+- **Keyboard shortcut**: it now switches between displays, with a bubble showing your choice. **Fix**: the shortcut was not always received; it is now handled separately from the window.
+- **Compact mode**: the small window opens in the top-left corner (the game shows its info on the right) and comes back where you moved it.
+
 ## v1.1.1 — 2026-12-06
 
 ### 🇫🇷 Français

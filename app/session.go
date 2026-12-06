@@ -28,6 +28,10 @@ type Settings struct {
 	HotkeyMods    int    `json:"hotkeyMods"`    // 1 Alt, 2 Ctrl, 4 Maj
 	HotkeyKey     int    `json:"hotkeyKey"`     // code de touche Windows (A-Z, 0-9, F1-F12)
 	AutoUpdateOff bool   `json:"autoUpdateOff"` // ne pas chercher les mises à jour tout seul
+	Overlay       string `json:"overlay"`       // affichage en jeu : compact / notif / both / none
+	CompactPos    bool   `json:"compactPos"`    // position de la petite fenêtre mémorisée
+	CompactX      int    `json:"compactX"`
+	CompactY      int    `json:"compactY"`
 }
 
 // Réglages modifiables depuis l'interface.
@@ -48,6 +52,7 @@ type PublicSettings struct {
 	HotkeyMods   int    `json:"hotkeyMods"`
 	HotkeyKey    int    `json:"hotkeyKey"`
 	AutoUpdate   bool   `json:"autoUpdate"`
+	Overlay      string `json:"overlay"`
 }
 
 func (s *Settings) defaults() {
@@ -75,11 +80,14 @@ func (s *Settings) defaults() {
 	if s.CompactZoom < 80 || s.CompactZoom > 150 {
 		s.CompactZoom = 100
 	}
+	if s.Overlay == "" {
+		s.Overlay = "compact"
+	}
 }
 
 func (s Settings) Public() PublicSettings {
 	return PublicSettings{s.Lang, s.Summary, s.Weight, s.Dist, s.Clock, s.Theme, s.CompactAlpha, s.CompactZoom,
-		!s.CompactTopOff, s.Autostart, !s.OpenOnGameOff, canAutostart, !s.HotkeyOff, s.HotkeyMods, s.HotkeyKey, !s.AutoUpdateOff}
+		!s.CompactTopOff, s.Autostart, !s.OpenOnGameOff, canAutostart, !s.HotkeyOff, s.HotkeyMods, s.HotkeyKey, !s.AutoUpdateOff, s.Overlay}
 }
 
 // Apply applique une modification venant de l'interface (valeurs contrôlées).
@@ -101,6 +109,8 @@ func (s *Settings) Apply(in map[string]interface{}) {
 						s.Clock = v
 					case "theme":
 						s.Theme = v
+					case "overlay":
+						s.Overlay = v
 					}
 				}
 			}
@@ -111,6 +121,7 @@ func (s *Settings) Apply(in map[string]interface{}) {
 	str("weight", "kg", "lb")
 	str("dist", "m", "yd")
 	str("clock", "24", "12")
+	str("overlay", "compact", "notif", "both", "none")
 	str("theme", "orange", "lichen", "acier", "cerf", "amethyste", "sarcelle", "sable", "argent")
 	if v, ok := in["compactAlpha"].(float64); ok && v >= 40 && v <= 100 {
 		s.CompactAlpha = int(v)
@@ -146,6 +157,17 @@ var (
 	onGameStart func()         // le jeu vient d'être lancé
 	onShow      func()         // une 2e instance demande l'affichage
 )
+
+// setCompactPos mémorise la position de la petite fenêtre du mode compact.
+func (mo *Monitor) setCompactPos(x, y int) {
+	mo.mu.Lock()
+	defer mo.mu.Unlock()
+	if mo.settings.CompactPos && mo.settings.CompactX == x && mo.settings.CompactY == y {
+		return
+	}
+	mo.settings.CompactPos, mo.settings.CompactX, mo.settings.CompactY = true, x, y
+	mo.saveSettings()
+}
 
 func (mo *Monitor) saveSettings() {
 	mo.settings.Linked, mo.settings.SaveDir = mo.linked, mo.saveDir
