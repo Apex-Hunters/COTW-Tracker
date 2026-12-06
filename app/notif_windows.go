@@ -159,7 +159,7 @@ type size struct{ CX, CY int32 }
 type blendFunc struct{ Op, Flags, Alpha, Format byte }
 
 const (
-	notifLife    = 10 * time.Second
+	notifLife    = 20 * time.Second
 	notifFade    = 900 * time.Millisecond
 	notifMax     = 10
 	notifGap     = 6

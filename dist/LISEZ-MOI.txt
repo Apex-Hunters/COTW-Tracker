@@ -27,7 +27,7 @@ Ce qu'il affiche
   La petite fenêtre s'ouvre en haut à gauche de l'écran ; si tu la déplaces, elle
   revient ensuite au même endroit.
 - Notifications : pendant que tu joues, une bulle s'affiche en haut à gauche de l'écran
-  pendant 10 s à chaque apparition (vert), disparition (rouge) ou bête abattue (orange),
+  pendant 20 s à chaque apparition (vert), disparition (rouge) ou bête abattue (orange),
   avec la médaille si c'est or ou mieux, puis s'efface en fondu (10 bulles au maximum).
   Les filtres du fil (Or et +, Rares, Cette espèce, Apparitions seules) s'appliquent.
 - « Meilleurs animaux » : tous les diamants, Great Ones et très rares vivants sur la réserve.

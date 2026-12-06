@@ -1,5 +1,13 @@
 # Journal des modifications / Changelog
 
+## v1.2.1 — 2026-12-06
+
+### 🇫🇷 Français
+- **Notifications en jeu** : les bulles restent maintenant **20 s** à l'écran (au lieu de 10 s) avant de s'effacer en fondu.
+
+### 🇬🇧 English
+- **In-game notifications**: bubbles now stay on screen for **20 s** (instead of 10 s) before fading out.
+
 ## v1.2.0 — 2026-12-06
 
 ### 🇫🇷 Français
