@@ -116,6 +116,11 @@ body.compact .top>.box:not(.feedbox),body.compact .tabs,body.compact .bottom,bod
 body.compact .feedbox{height:100vh;border:0;border-radius:0}
 body.compact .feedtop{padding:6px 8px 2px;gap:8px}
 body.compact .cres{display:block}
+.cop{display:none;align-items:center;gap:5px;color:var(--muted);font-size:11px;margin-left:12px;white-space:nowrap}
+.cop input{width:80px;accent-color:var(--accent);margin:0}
+.cop span{min-width:32px;text-align:right}
+body.compact .cop{display:flex}
+body.compact .cop+.cbtn{margin-left:6px}
 body.compact .cbtn{margin-left:8px}
 body.compact .feedhead{padding:3px 8px;gap:8px;justify-content:flex-end}
 body.compact .feedhead label{font-size:11px}
@@ -262,6 +267,7 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
         <span class="lg" data-tt="goneTip"><i style="background:#ff5d5d"></i><span data-t="gone"></span></span>
         <span class="lg"><i style="background:#ffab4a"></i><span data-t="killedByYou"></span></span>
         <span class="cres" id="cRes"></span>
+        <label class="cop" id="cOp" data-tt="opacityTip"><b style="font-size:15px;line-height:1">◐</b><input type="range" id="cOpR" min="40" max="100" step="5"><span id="cOpV"></span></label>
         <button class="cbtn" id="compactBtn" data-tt="compactTip"></button>
       </div>
       <div class="feedhead">
@@ -419,7 +425,7 @@ const K = {
   hotOk: ["Raccourci enregistré.", "Shortcut saved."],
   units: ["Unités", "Units"], weightL: ["Poids", "Weight"], distL: ["Distance", "Distance"], meters: ["mètres", "meters"], yards: ["yards", "yards"],
   clockFmt: ["Format de l'heure", "Time format"], compactOpt: ["Mode compact", "Compact mode"], compactTop: ["Toujours au premier plan", "Always on top"],
-  opacity: ["Opacité", "Opacity"], textSize: ["Taille du texte", "Text size"],
+  opacity: ["Opacité", "Opacity"], opacityTip: ["Opacité de la petite fenêtre (aussi dans ⚙ Paramètres)", "Opacity of the small window (also in ⚙ Settings)"], textSize: ["Taille du texte", "Text size"],
   compactNote: ["Pour voir la fenêtre par-dessus le jeu, mets le jeu en « fenêtré plein écran » dans ses options d'affichage.", "To see the window over the game, set the game to “borderless window” in its display options."],
   startup: ["Démarrage", "Startup"], autostart: ["Lancer avec Windows", "Start with Windows"], openOnGame: ["Ouvrir la fenêtre quand le jeu se lance", "Open the window when the game starts"],
   autostartNote: ["Le tracker démarre caché près de l'horloge (icône dans la zone de notification). Fermer la fenêtre (✕) le renvoie là-bas ; clic droit sur l'icône → Quitter pour l'arrêter.", "The tracker starts hidden next to the clock (notification area icon). Closing the window (✕) sends it back there; right-click the icon → Quit to stop it."],
@@ -501,6 +507,7 @@ function applyStatic() {
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
   document.querySelectorAll("[data-tt]").forEach(e => e.title = t(e.dataset.tt));
   $("compactBtn").textContent = t(document.body.classList.contains("compact") ? "expand" : "compact");
+  syncCompactOpacity();
   $("hWeight").textContent = `${t("cWeightL")} (${wu()})`; $("hWeightS").textContent = wu();
   document.body.classList.toggle("h12", h12());
   document.body.style.setProperty("--cz", (S.set.compactZoom || 100) / 100);
@@ -835,8 +842,17 @@ $("setBtn").onclick = () => { renderSettings(); $("setModal").hidden = false; };
 function winCompact(on) {
   if (window.cotwCompact) { try { window.cotwCompact(on, S.set.compactTop !== false, S.set.compactAlpha || 100, S.set.compactZoom || 100); } catch (e) {} }
 }
+// Opacité réglable directement depuis la fenêtre compacte
+function syncCompactOpacity() {
+  const a = S.set.compactAlpha || 100;
+  if ($("cOpR") && document.activeElement !== $("cOpR")) $("cOpR").value = a;
+  if ($("cOpV")) $("cOpV").textContent = pct(a);
+}
+$("cOpR").oninput = e => { S.set.compactAlpha = +e.target.value; $("cOpV").textContent = pct(+e.target.value); winCompact(true); };
+$("cOpR").onchange = e => saveSetting({compactAlpha: +e.target.value});
 function setCompact(on, save) {
   document.body.classList.toggle("compact", on);
+  syncCompactOpacity();
   $("compactBtn").textContent = t(on ? "expand" : "compact");
   winCompact(on);
   if (save) { try { localStorage.setItem("cotwCompact", on ? "1" : "0"); } catch (e) {} }

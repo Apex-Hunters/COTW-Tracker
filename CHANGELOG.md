@@ -1,5 +1,13 @@
 # Journal des modifications / Changelog
 
+## v1.1.0 — 2026-12-06
+
+### 🇫🇷 Français
+- **Mode compact** : l'opacité se règle directement depuis la petite fenêtre, avec le curseur ◐ en haut à droite. Plus besoin d'ouvrir les Paramètres.
+
+### 🇬🇧 English
+- **Compact mode**: adjust the opacity right from the small window with the ◐ slider at the top right. No need to open Settings anymore.
+
 ## v1.0.0 — 2026-12-06
 
 ### 🇫🇷 Français
