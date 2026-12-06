@@ -1,5 +1,13 @@
 # Journal des modifications / Changelog
 
+## v1.2.4 — 2026-12-06
+
+### 🇫🇷 Français
+- **Résumé de session** : il s'ouvre beaucoup plus vite après la fermeture du jeu (environ 10 s au lieu de 20 à 25 s).
+
+### 🇬🇧 English
+- **Session summary**: it now opens much faster after you close the game (about 10 s instead of 20 to 25 s).
+
 ## v1.2.3 — 2026-12-06
 
 ### 🇫🇷 Français

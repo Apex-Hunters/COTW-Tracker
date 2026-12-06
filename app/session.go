@@ -214,7 +214,7 @@ type Session struct {
 }
 
 const (
-	sessGrace   = 20 * 1000      // attente après la fermeture du jeu (dernières sauvegardes)
+	sessGrace   = 8 * 1000       // attente après la fermeture du jeu (dernières sauvegardes)
 	sessMinDur  = 10 * 60 * 1000 // sessions ignorées : moins de 10 min ET aucun prélèvement
 	sessMaxKeep = 1000
 )
