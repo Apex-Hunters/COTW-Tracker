@@ -1,10 +1,11 @@
 name: Publier une version / Release
 
 # Une version est publiée quand le numéro AppVersion (app/version.go) change sur main.
+# Si la version existe déjà, seules ses notes sont mises à jour depuis CHANGELOG.md.
 on:
   push:
     branches: [main]
-    paths: ["app/version.go", ".github/workflows/release.yml"]
+    paths: ["app/version.go", "CHANGELOG.md", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 permissions:
@@ -28,7 +29,7 @@ jobs:
           V=v$(grep -oP 'AppVersion = "\K[^"]+' app/version.go)
           echo "tag=$V" >> "$GITHUB_OUTPUT"
           if gh release view "$V" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "La version $V existe déjà : rien à publier."; echo "skip=1" >> "$GITHUB_OUTPUT"
+            echo "La version $V existe déjà : mise à jour des notes seulement."; echo "skip=1" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Compiler l'exe Windows
@@ -45,13 +46,28 @@ jobs:
           (cd dist && zip -qr ../COTW_Tracker.zip COTW_Tracker.exe LISEZ-MOI.txt icons)
           sha256sum COTW_Tracker.zip > COTW_Tracker.zip.sha256
 
-      - name: Extraire les notes de version du CHANGELOG
-        if: steps.ver.outputs.skip != '1'
+      - name: Préparer les notes de version
         env:
           TAG: ${{ steps.ver.outputs.tag }}
         run: |
-          awk -v v="## $TAG" 'index($0, v) == 1 {f = 1; next} /^## v/ {f = 0} f' CHANGELOG.md > notes.md
-          test -s notes.md || { echo "Section $TAG absente de CHANGELOG.md"; exit 1; }
+          awk -v v="## $TAG" 'index($0, v) == 1 {f = 1; next} /^## v/ {f = 0} f' CHANGELOG.md > section.md
+          test -s section.md || { echo "Section $TAG absente de CHANGELOG.md"; exit 1; }
+          {
+            echo '> ⬇️ **Télécharge `COTW_Tracker.zip`** ci-dessous, décompresse-le en entier et lance `COTW_Tracker.exe`.'
+            echo '>'
+            echo '> ⬇️ **Download `COTW_Tracker.zip`** below, unzip everything and run `COTW_Tracker.exe`.'
+            echo '>'
+            echo '> *Les fichiers « Source code » ne servent qu'"'"'aux développeurs. / "Source code" files are for developers only.*'
+            echo
+            cat section.md
+          } > notes.md
+
+      - name: Mettre à jour les notes de la version existante
+        if: steps.ver.outputs.skip == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
 
       - name: Publier la version
         if: steps.ver.outputs.skip != '1'
