@@ -1,5 +1,13 @@
 # Journal des modifications / Changelog
 
+## v1.2.3 — 2026-12-06
+
+### 🇫🇷 Français
+- **Correction** : le raccourci clavier marche maintenant **en jeu**. theHunter bloque les raccourcis des autres applications quand il est au premier plan ; le tracker lit donc directement la touche choisie pendant que le jeu est actif (seulement cette touche et Ctrl / Alt / Maj).
+
+### 🇬🇧 English
+- **Fix**: the keyboard shortcut now works **in game**. theHunter blocks other apps' shortcuts while it is in front, so the tracker now reads the chosen key directly while the game is active (only that key and Ctrl / Alt / Shift).
+
 ## v1.2.2 — 2026-12-06
 
 ### 🇫🇷 Français

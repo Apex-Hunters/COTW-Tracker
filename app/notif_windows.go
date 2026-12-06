@@ -16,14 +16,23 @@ import (
 )
 
 // ---------- raccourci clavier global ----------
-// Le raccourci est enregistré sur un fil Windows à part, avec sa propre file de messages :
-// il ne dépend plus de la boucle de la fenêtre WebView2.
+// Le raccourci est géré sur un fil Windows à part, avec sa propre file de messages.
+// Deux voies :
+//  1. RegisterHotKey : marche partout… sauf dans les jeux qui bloquent les raccourcis des
+//     autres applications (c'est le cas de theHunter).
+//  2. Entrée « brute » du clavier (Raw Input) : seulement quand le jeu est au premier plan,
+//     et le tracker ne regarde que la touche choisie et Ctrl / Alt / Maj.
+// Les deux voies ne déclenchent qu'une fois par appui.
 
 var (
-	pGetCurrentThreadId = kernel32.NewProc("GetCurrentThreadId")
-	pPeekMessage        = user32.NewProc("PeekMessageW")
-	pGetMessage         = user32.NewProc("GetMessageW")
-	pPostThreadMessage  = user32.NewProc("PostThreadMessageW")
+	pGetCurrentThreadId       = kernel32.NewProc("GetCurrentThreadId")
+	pPeekMessage              = user32.NewProc("PeekMessageW")
+	pGetMessage               = user32.NewProc("GetMessageW")
+	pPostThreadMessage        = user32.NewProc("PostThreadMessageW")
+	pDispatchMessage          = user32.NewProc("DispatchMessageW")
+	pRegisterRawInputDevices  = user32.NewProc("RegisterRawInputDevices")
+	pGetRawInputData          = user32.NewProc("GetRawInputData")
+	pGetWindowThreadProcessId = user32.NewProc("GetWindowThreadProcessId")
 )
 
 type winMsg struct {
@@ -36,15 +45,35 @@ type winMsg struct {
 	Private uint32
 }
 
-const hkSet = 0x8000 + 0x41 // WM_APP + 0x41 : (dés)enregistrer le raccourci
+type rawInputDevice struct {
+	UsagePage uint16
+	Usage     uint16
+	Flags     uint32
+	Target    uintptr
+}
+
+const (
+	hkSet       = 0x8000 + 0x41 // WM_APP + 0x41 : (dés)enregistrer le raccourci
+	hkSinkClass = "CotwTrackerKeys"
+)
 
 type hotkeyThread struct {
-	tid uint32
-	res chan bool
+	tid  uint32
+	res  chan bool
+	sink uintptr // fenêtre invisible qui reçoit l'entrée brute du clavier
+	raw  bool
+	mods int
+	key  int
+	down map[uint16]bool
+	last time.Time
+	game struct {
+		pid uint32
+		at  time.Time
+	}
 }
 
 func startHotkeyThread(onPress func()) *hotkeyThread {
-	h := &hotkeyThread{res: make(chan bool, 1)}
+	h := &hotkeyThread{res: make(chan bool, 1), down: map[uint16]bool{}}
 	ready := make(chan struct{})
 	go func() {
 		runtime.LockOSThread()
@@ -52,7 +81,15 @@ func startHotkeyThread(onPress func()) *hotkeyThread {
 		h.tid = uint32(tid)
 		var m winMsg
 		pPeekMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0, 0) // crée la file de messages du fil
+		h.sink = makeSinkWindow()
 		close(ready)
+		fire := func() {
+			if time.Since(h.last) < 400*time.Millisecond {
+				return // déjà déclenché par l'autre voie
+			}
+			h.last = time.Now()
+			onPress()
+		}
 		for {
 			r, _, _ := pGetMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
 			if int32(r) <= 0 {
@@ -60,20 +97,116 @@ func startHotkeyThread(onPress func()) *hotkeyThread {
 			}
 			switch m.Message {
 			case 0x0312: // WM_HOTKEY
-				onPress()
+				fire()
+				continue
+			case 0x00FF: // WM_INPUT
+				if h.rawKey(m.LParam) {
+					fire()
+				}
 			case hkSet:
 				pUnregisterHotKey.Call(0, 1)
+				h.setRaw(false)
 				ok := true
 				if m.WParam != 0 {
+					h.mods, h.key = int(m.WParam&7), int(m.LParam)
 					r, _, _ := pRegisterHotKey.Call(0, 1, m.WParam, m.LParam)
 					ok = r != 0
+					h.setRaw(true)
 				}
 				h.res <- ok
+				continue
+			}
+			if m.HWnd != 0 {
+				pDispatchMessage.Call(uintptr(unsafe.Pointer(&m)))
 			}
 		}
 	}()
 	<-ready
 	return h
+}
+
+func makeSinkWindow() uintptr {
+	hinst, _, _ := pGetModuleHandle.Call(0)
+	name, _ := syscall.UTF16PtrFromString(hkSinkClass)
+	wc := wndClassEx{WndProc: pDefWindowProc.Addr(), Instance: hinst, ClassName: name}
+	wc.CbSize = uint32(unsafe.Sizeof(wc))
+	pRegisterClassEx.Call(uintptr(unsafe.Pointer(&wc)))
+	hwnd, _, _ := pCreateWindowEx.Call(0, uintptr(unsafe.Pointer(name)), 0, 0, 0, 0, 0, 0,
+		^uintptr(2), 0, hinst, 0) // HWND_MESSAGE : fenêtre de messages seulement
+	return hwnd
+}
+
+// setRaw active ou coupe la réception de l'entrée brute du clavier.
+func (h *hotkeyThread) setRaw(on bool) {
+	if on == h.raw || h.sink == 0 {
+		return
+	}
+	d := rawInputDevice{UsagePage: 1, Usage: 6} // clavier
+	if on {
+		d.Flags, d.Target = 0x100, h.sink // RIDEV_INPUTSINK : même quand le jeu est au premier plan
+	} else {
+		d.Flags = 0x1 // RIDEV_REMOVE
+	}
+	r, _, _ := pRegisterRawInputDevices.Call(uintptr(unsafe.Pointer(&d)), 1, unsafe.Sizeof(d))
+	if r != 0 {
+		h.raw = on
+	}
+	if !on {
+		h.down = map[uint16]bool{}
+	}
+}
+
+// gameInFront : le jeu est-il la fenêtre active ? (le PID du jeu est gardé quelques secondes)
+func (h *hotkeyThread) gameInFront() bool {
+	fg, _, _ := pGetForegroundWindow.Call()
+	if fg == 0 {
+		return false
+	}
+	var pid uint32
+	pGetWindowThreadProcessId.Call(fg, uintptr(unsafe.Pointer(&pid)))
+	if time.Since(h.game.at) > 5*time.Second {
+		_, h.game.pid, _ = gameProc()
+		h.game.at = time.Now()
+	}
+	return pid != 0 && pid == h.game.pid
+}
+
+// rawKey lit un message WM_INPUT : vrai si c'est l'appui sur le raccourci, jeu au premier plan.
+func (h *hotkeyThread) rawKey(lp uintptr) bool {
+	var buf [64]byte
+	sz := uint32(len(buf))
+	const hdr = 8 + 2*unsafe.Sizeof(uintptr(0))                                                                           // RAWINPUTHEADER (24 octets en 64 bits)
+	r, _, _ := pGetRawInputData.Call(lp, 0x10000003, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&sz)), hdr) // RID_INPUT
+	if int32(r) <= 0 || *(*uint32)(unsafe.Pointer(&buf[0])) != 1 {                                                        // RIM_TYPEKEYBOARD
+		return false
+	}
+	vk := *(*uint16)(unsafe.Pointer(&buf[hdr+6]))
+	msg := *(*uint32)(unsafe.Pointer(&buf[hdr+8]))
+	switch vk {
+	case 0xA0, 0xA1:
+		vk = 0x10 // Maj gauche / droite
+	case 0xA2, 0xA3:
+		vk = 0x11 // Ctrl
+	case 0xA4, 0xA5:
+		vk = 0x12 // Alt
+	}
+	isDown := msg == 0x100 || msg == 0x104 // WM_KEYDOWN / WM_SYSKEYDOWN
+	was := h.down[vk]
+	h.down[vk] = isDown
+	if !isDown || was || int(vk) != h.key {
+		return false // relâchement, répétition automatique ou autre touche
+	}
+	mods := 0
+	if h.down[0x12] {
+		mods |= 1
+	}
+	if h.down[0x11] {
+		mods |= 2
+	}
+	if h.down[0x10] {
+		mods |= 4
+	}
+	return mods == h.mods && h.gameInFront()
 }
 
 // set enregistre (ou retire) le raccourci. false : combinaison déjà prise par une autre application.
