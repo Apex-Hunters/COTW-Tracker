@@ -1,5 +1,15 @@
 # Journal des modifications / Changelog
 
+## v1.1.1 — 2026-12-06
+
+### 🇫🇷 Français
+- **Correction** : après une mise à jour, la fenêtre « Nouveautés » n'affiche plus par erreur le bouton « Mettre à jour maintenant ».
+- Quand une mise à jour est disponible, la pastille verte apparaît aussi dans **Paramètres → À propos**, avec un bouton **Installer**.
+
+### 🇬🇧 English
+- **Fix**: after an update, the "What's new" window no longer shows the "Update now" button by mistake.
+- When an update is available, the green dot also shows in **Settings → About**, with an **Install** button.
+
 ## v1.1.0 — 2026-12-06
 
 ### 🇫🇷 Français

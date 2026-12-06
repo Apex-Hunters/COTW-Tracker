@@ -194,6 +194,9 @@ body.compact .feed{padding:2px 4px}
 .seg2 button:last-child{border-right:0}
 .seg2 button.on{background:var(--accent);color:var(--on-accent)}
 .note{color:var(--dim);font-size:12px;margin-top:6px}
+[hidden]{display:none !important}
+.dot-upd{display:inline-block;width:8px;height:8px;border-radius:50%;background:#58e07a;margin-left:7px;vertical-align:2px}
+#updLine.ok{color:#58e07a}
 .gear{margin-left:auto}
 .gear.upd::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#58e07a;margin-left:6px;vertical-align:1px}
 .about{display:flex;align-items:center;gap:12px;margin-bottom:4px}
@@ -339,9 +342,9 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
         <div class="setrow" id="rowHot"><span class="kbd" id="hotCombo"></span><button class="btn" id="hotEdit" style="flex:0 0 auto" data-t="change"></button></div>
         <div class="note" id="hotMsg"></div>
         <div class="note" data-t="hotkeyNote"></div></div>
-      <div class="opt" id="optAbout"><b data-t="about"></b>
+      <div class="opt" id="optAbout"><b><span data-t="about"></span><i class="dot-upd" id="aboutDot" hidden></i></b>
         <div class="about"><div><div class="aname">COTW Tracker <span id="aVer"></span></div><div class="note" id="aCred"></div></div></div>
-        <div class="setrow"><span id="updLine" class="note" style="margin:0"></span><button class="btn" id="updCheck" style="flex:0 0 auto" data-t="checkUpd"></button></div>
+        <div class="setrow"><span id="updLine" class="note" style="margin:0"></span><span style="display:flex;gap:6px"><button class="btn pri" id="updInstall" style="flex:0 0 auto" data-t="installUpd" hidden></button><button class="btn" id="updCheck" style="flex:0 0 auto" data-t="checkUpd"></button></span></div>
         <label class="setrow chk"><span data-t="autoUpd"></span><input type="checkbox" id="cUpd"></label>
         <div class="setrow" style="justify-content:flex-start;gap:8px"><button class="btn" id="openRel" style="flex:0 0 auto" data-t="changelog"></button><button class="btn" id="openRepo" style="flex:0 0 auto" data-t="projectPage"></button></div></div>
     </div>
@@ -354,6 +357,7 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
     <div class="db"><div class="note" id="updSub" style="margin:0 0 10px"></div><div class="notes" id="updNotes"></div>
       <div class="pbar" id="updBar" hidden><i></i></div><div class="note" id="updState"></div></div>
     <div class="df" id="updBtns"><button class="btn" data-close data-t="later"></button><button class="btn pri" id="updGo" data-t="updateNow"></button></div>
+    <div class="df" id="updOk" hidden><button class="btn pri" data-close data-t="close"></button></div>
   </div>
 </div>
 <div class="modal" id="askModal" hidden>
@@ -394,7 +398,7 @@ const K = {
   sessEnded: ["Session terminée", "Session ended"], later: ["Plus tard", "Later"], showSummary: ["Voir le résumé", "Show summary"], sessSummary: ["Résumé de session", "Session summary"],
   theme: ["Thème", "Theme"],
   about: ["À propos", "About"], credits: [c => `Créé par ${c}`, c => `Made by ${c}`], checkUpd: ["Vérifier les mises à jour", "Check for updates"],
-  autoUpd: ["Vérifier automatiquement au démarrage", "Check automatically at startup"], changelog: ["Journal des modifications", "Changelog"], projectPage: ["Page du projet", "Project page"],
+  autoUpd: ["Vérifier automatiquement au démarrage", "Check automatically at startup"], installUpd: ["Installer", "Install"], changelog: ["Journal des modifications", "Changelog"], projectPage: ["Page du projet", "Project page"],
   upToDate: [v => `✔ Tu as la dernière version (v${v}).`, v => `✔ You have the latest version (v${v}).`], checking: ["Vérification…", "Checking…"],
   updAvail: [v => `Mise à jour disponible : v${v}`, v => `Update available: v${v}`], updOffline: ["Impossible de joindre GitHub (pas de connexion ?).", "Can't reach GitHub (no connection?)."],
   updNoRel: ["Aucune version publiée pour le moment.", "No version published yet."], updErr: [e => `Erreur : ${e}`, e => `Error: ${e}`],
@@ -1262,7 +1266,7 @@ function updLineText(i) {
 async function checkUpdates(force, announce) {
   if ($("updLine")) $("updLine").textContent = t("checking");
   try { U.info = await (await fetch("/api/update/check" + (force ? "?force=1" : ""))).json(); } catch (e) { return; }
-  $("setBtn").classList.toggle("upd", !!U.info.available);
+  markUpdate();
   if ($("updLine")) $("updLine").textContent = updLineText(U.info);
   if (U.info.available && (force || (announce && U.shown !== U.info.latest))) { U.shown = U.info.latest; showUpdate(); }
 }
@@ -1271,7 +1275,7 @@ function showUpdate() {
   $("updTitle").textContent = t("updAvail", i.latest);
   $("updSub").textContent = t("updSub", i.current, i.latest, i.date ? new Date(i.date).toLocaleDateString(LOC()) : "");
   $("updNotes").innerHTML = mdNotes(notesOf(i)); $("updBar").hidden = true; $("updState").textContent = "";
-  $("updBtns").hidden = false; $("updModal").hidden = false;
+  $("updBtns").hidden = false; $("updOk").hidden = true; $("updModal").hidden = false;
 }
 $("updGo").onclick = async () => {
   $("updBtns").hidden = true; $("updBar").hidden = false;
@@ -1280,8 +1284,8 @@ $("updGo").onclick = async () => {
   U.poll = setInterval(async () => {
     let st; try { st = await (await fetch("/api/update/status")).json(); } catch (e) { return; } // le serveur redémarre
     $("updBar").firstElementChild.style.width = (st.pct || 0) + "%";
-    $("updState").textContent = st.state === "downloading" ? t("updDl", st.pct || 0) : st.state === "installing" ? t("updInst") : st.state === "restarting" ? t("updRestart") : st.state === "error" ? t("updErr", st.error) : "";
-    if (st.state === "error") { clearInterval(U.poll); $("updBtns").hidden = false; }
+    $("updState").textContent = st.state === "downloading" ? t("updDl", st.pct || 0) : st.state === "installing" ? t("updInst") : st.state === "restarting" ? t("updRestart") : st.state === "error" ? (st.error === "no update" ? t("upToDate", ABOUT.version) : t("updErr", st.error)) : "";
+    if (st.state === "error") { clearInterval(U.poll); if (st.error === "no update") { $("updBar").hidden = true; $("updOk").hidden = false; } else $("updBtns").hidden = false; }
     if (st.state === "restarting") { clearInterval(U.poll); waitRestart(); }
   }, 500);
 };
@@ -1304,7 +1308,7 @@ async function initAbout() {
       $("updTitle").textContent = t("updDone", w.version);
       $("updSub").textContent = t("updWhatsNew");
       $("updNotes").innerHTML = mdNotes(LANG === "fr" ? w.fr : w.en); $("updBar").hidden = true; $("updState").textContent = "";
-      $("updBtns").hidden = true; $("updModal").hidden = false;
+      $("updBtns").hidden = true; $("updOk").hidden = false; $("updModal").hidden = false;
       fetch("/api/whatsnew", {method: "POST"});
     }
   } catch (e) {}
@@ -1313,11 +1317,20 @@ async function initAbout() {
     setInterval(() => checkUpdates(false, true), 6 * 3600 * 1000);
   }
 }
+function markUpdate() {
+  const on = !!(U.info && U.info.available);
+  $("setBtn").classList.toggle("upd", on);
+  if ($("aboutDot")) $("aboutDot").hidden = !on;
+  if ($("updInstall")) $("updInstall").hidden = !on;
+  if ($("updLine")) $("updLine").classList.toggle("ok", on);
+}
 function renderAbout() {
   $("aVer").textContent = "v" + (ABOUT.version || "");
   $("aCred").textContent = t("credits", ABOUT.credits || "Lougan & Griidy");
   $("updLine").textContent = updLineText(U.info);
   $("updCheck").onclick = () => checkUpdates(true, false);
+  $("updInstall").onclick = () => { $("setModal").hidden = true; showUpdate(); };
+  markUpdate();
   $("cUpd").checked = S.set.autoUpdate !== false; $("cUpd").onchange = e => changeSetting({autoUpdate: e.target.checked});
   $("openRel").onclick = () => fetch("/api/open?what=releases", {method: "POST"});
   $("openRepo").onclick = () => fetch("/api/open?what=repo", {method: "POST"});
