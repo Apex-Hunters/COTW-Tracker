@@ -28,6 +28,7 @@ type Settings struct {
 	HotkeyMods    int    `json:"hotkeyMods"`    // 1 Alt, 2 Ctrl, 4 Maj
 	HotkeyKey     int    `json:"hotkeyKey"`     // code de touche Windows (A-Z, 0-9, F1-F12)
 	AutoUpdateOff bool   `json:"autoUpdateOff"` // ne pas chercher les mises à jour tout seul
+	HotkeyV       int    `json:"hotkeyV"`       // version des règles du raccourci (2 = F10 par défaut)
 	Overlay       string `json:"overlay"`       // affichage en jeu : compact / notif / both / none
 	CompactPos    bool   `json:"compactPos"`    // position de la petite fenêtre mémorisée
 	CompactX      int    `json:"compactX"`
@@ -68,8 +69,12 @@ func (s *Settings) defaults() {
 	if s.Clock == "" {
 		s.Clock = "24"
 	}
+	if s.HotkeyV < 2 && s.HotkeyMods == 2|1 && s.HotkeyKey == 'T' {
+		s.HotkeyMods, s.HotkeyKey = 0, 0x79 // l'ancien Ctrl + Alt + T par défaut devient F10
+	}
+	s.HotkeyV = 2
 	if hotkeyProblem(s.HotkeyMods, s.HotkeyKey) != "" {
-		s.HotkeyMods, s.HotkeyKey = 2|1, 'T' // Ctrl + Alt + T
+		s.HotkeyMods, s.HotkeyKey = 0, 0x79 // F10
 	}
 	if s.Theme == "" {
 		s.Theme = "orange"
@@ -401,14 +406,16 @@ func (mo *Monitor) markRecords(list []SessKill) {
 }
 
 // hotkeyProblem dit pourquoi une combinaison est refusée ("" = acceptée).
-// Touches permises : A-Z, 0-9, F1-F12. Il faut au moins deux touches parmi Ctrl/Alt/Maj,
-// ou une seule avec une touche F. On écarte ce qui ferme ou bloque quelque chose (Alt+F4, Ctrl+F4…)
-// et Ctrl+Alt + chiffre / E, qui servent à écrire @ # { [ € avec AltGr sur un clavier français.
+// Touches seules permises (avec ou sans Ctrl/Alt/Maj) : F1-F12, Inser, Début, Fin, Pg préc, Pg suiv,
+// Pause, Arrêt défil. Une lettre ou un chiffre demande deux touches parmi Ctrl/Alt/Maj
+// (sinon la touche serait volée à toutes les applications). On écarte ce qui ferme quelque chose
+// (Alt+F4, Ctrl+F4) et Ctrl+Alt + chiffre / E, qui servent à écrire @ # { [ € avec AltGr.
 func hotkeyProblem(mods, key int) string {
 	letter := key >= 'A' && key <= 'Z'
 	digit := key >= '0' && key <= '9'
 	fkey := key >= 0x70 && key <= 0x7B
-	if !letter && !digit && !fkey {
+	solo := fkey || (key >= 0x21 && key <= 0x24) || key == 0x2D || key == 0x13 || key == 0x91
+	if !letter && !digit && !solo {
 		return "key"
 	}
 	n := 0
@@ -417,10 +424,10 @@ func hotkeyProblem(mods, key int) string {
 			n++
 		}
 	}
-	if mods&^7 != 0 || n == 0 || (n < 2 && !fkey) {
+	if mods&^7 != 0 || (n < 2 && !solo) {
 		return "mods"
 	}
-	if key == 0x73 { // F4 : Alt+F4 ferme les fenêtres, Ctrl+F4 les onglets
+	if key == 0x73 && mods&3 != 0 { // Alt+F4 ferme les fenêtres, Ctrl+F4 les onglets
 		return "danger"
 	}
 	if mods&3 == 3 && mods&4 == 0 && (digit || key == 'E') {

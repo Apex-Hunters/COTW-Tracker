@@ -1,5 +1,15 @@
 # Journal des modifications / Changelog
 
+## v1.2.2 — 2026-12-06
+
+### 🇫🇷 Français
+- **Raccourci clavier** : il est maintenant sur **F10** par défaut (Ctrl et T servent déjà dans le jeu). Si tu avais gardé l'ancien Ctrl+Alt+T, il passe tout seul sur F10.
+- Tu peux choisir **une touche seule** que le jeu n'utilise pas : F1 à F12, Inser, Début, Fin, Pg préc, Pg suiv, Pause ou Arrêt défil (avec ou sans Ctrl / Alt / Maj). Paramètres → Raccourci clavier → Modifier.
+
+### 🇬🇧 English
+- **Keyboard shortcut**: it is now **F10** by default (Ctrl and T are already used in the game). If you still had the old Ctrl+Alt+T, it switches to F10 automatically.
+- You can pick **a single key** the game doesn't use: F1 to F12, Insert, Home, End, Page Up, Page Down, Pause or Scroll Lock (with or without Ctrl / Alt / Shift). Settings → Keyboard shortcut → Change.
+
 ## v1.2.1 — 2026-12-06
 
 ### 🇫🇷 Français

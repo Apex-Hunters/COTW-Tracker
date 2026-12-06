@@ -422,14 +422,14 @@ const K = {
   searchHint: ["Cherche dans toutes tes réserves. Les réserves jamais visitées n'ont pas encore de population. Clique sur une ligne pour l'afficher.", "Searches all your reserves. Reserves you never visited have no population yet. Click a row to open it."],
   solo: ["solitaire", "solitary"], inGroup: [n => `groupe de ${n}`, n => `group of ${n}`],
   hotkeyT: ["Raccourci clavier", "Keyboard shortcut"], hotkeyOn: ["Activer le raccourci", "Enable the shortcut"], change: ["Modifier", "Change"],
-  hotkeyNote: ["Marche même en jeu : passe d'un affichage à l'autre (Compact → Notifications → Les deux → Aucun). Combinaisons possibles : deux touches parmi Ctrl, Alt, Maj + une lettre ou un chiffre, ou une touche + F1 à F12.", "Works in game: switches the in-game display (Compact → Notifications → Both → None). Allowed: two of Ctrl, Alt, Shift + a letter or digit, or one of them + F1 to F12."],
+  hotkeyNote: ["Marche même en jeu : passe d'un affichage à l'autre (Compact → Notifications → Les deux → Aucun). Choisis une touche que le jeu n'utilise pas. Possible : une touche seule (F1 à F12, Inser, Début, Fin, Pg préc, Pg suiv, Pause, Arrêt défil), avec ou sans Ctrl / Alt / Maj, ou une lettre / un chiffre avec deux touches parmi Ctrl, Alt, Maj.", "Works in game: switches the in-game display (Compact → Notifications → Both → None). Pick a key the game doesn't use. Allowed: a single key (F1 to F12, Insert, Home, End, Page Up, Page Down, Pause, Scroll Lock), with or without Ctrl / Alt / Shift, or a letter / digit with two of Ctrl, Alt, Shift."],
   ovlT: ["Affichage en jeu", "In-game display"], ovl_compact: ["Compact", "Compact"], ovl_notif: ["Notifications", "Notifications"], ovl_both: ["Les deux", "Both"], ovl_none: ["Aucun", "None"],
   ovlNote: ["Compact : la petite fenêtre avec le fil. Notifications : une bulle en haut à gauche pendant 20 s à chaque apparition, disparition ou bête abattue (les filtres du fil s'appliquent). Le raccourci clavier passe d'un affichage à l'autre.", "Compact: the small window with the feed. Notifications: a bubble in the top-left corner for 20 s on each spawn, despawn or kill (the feed filters apply). The keyboard shortcut switches between displays."],
   ovlNow: [m => `Affichage en jeu : ${m}`, m => `In-game display: ${m}`],
   hotPress: ["Appuie sur la nouvelle combinaison… (Échap pour annuler)", "Press the new combination… (Esc to cancel)"],
-  hotErrKey: ["Touche non permise : utilise une lettre, un chiffre ou F1 à F12.", "Key not allowed: use a letter, a digit or F1 to F12."],
-  hotErrMods: ["Il faut deux touches parmi Ctrl, Alt et Maj (ou une seule avec F1 à F12).", "Use two of Ctrl, Alt and Shift (or one with F1 to F12)."],
-  hotErrDanger: ["F4 est refusée : Alt+F4 ferme les fenêtres.", "F4 is not allowed: Alt+F4 closes windows."],
+  hotErrKey: ["Touche non permise : utilise F1 à F12, Inser, Début, Fin, Pg préc, Pg suiv, Pause, Arrêt défil, ou une lettre / un chiffre.", "Key not allowed: use F1 to F12, Insert, Home, End, Page Up, Page Down, Pause, Scroll Lock, or a letter / digit."],
+  hotErrMods: ["Une lettre ou un chiffre a besoin de deux touches parmi Ctrl, Alt et Maj (sinon la touche ne marcherait plus ailleurs).", "A letter or digit needs two of Ctrl, Alt and Shift (otherwise the key would stop working elsewhere)."],
+  hotErrDanger: ["Refusée : Alt+F4 ferme les fenêtres et Ctrl+F4 les onglets.", "Not allowed: Alt+F4 closes windows and Ctrl+F4 closes tabs."],
   hotErrAltGr: ["Refusée : Ctrl+Alt + chiffre ou E sert à écrire @ # { [ € (AltGr).", "Not allowed: Ctrl+Alt + digit or E types @ # { [ € (AltGr)."],
   hotBusy: ["Cette combinaison est déjà utilisée par une autre application. Choisis-en une autre.", "This combination is already used by another app. Pick another one."],
   hotOk: ["Raccourci enregistré.", "Shortcut saved."],
@@ -832,11 +832,12 @@ function renderSettings() {
   $("hotCombo").innerHTML = hotCombo(S.set.hotkeyMods, S.set.hotkeyKey);
   $("hotEdit").onclick = () => {
     $("hotCombo").textContent = t("hotPress"); $("hotMsg").textContent = "";
+    if (window.cotwHotkey) { try { window.cotwHotkey(false, 0, 0); } catch (e) {} } // sinon le raccourci actuel serait intercepté pendant la saisie
     hotCapture = async r => {
       hotCapture = null;
-      if (!r) { renderSettings(); return; }
+      if (!r) { renderSettings(); applyHotkey(false); return; }
       const pb = hotProblem(r.m, r.k);
-      if (pb) { $("hotCombo").innerHTML = hotCombo(S.set.hotkeyMods, S.set.hotkeyKey); $("hotMsg").textContent = t(pb); $("hotMsg").style.color = "#ff6b6b"; return; }
+      if (pb) { $("hotCombo").innerHTML = hotCombo(S.set.hotkeyMods, S.set.hotkeyKey); $("hotMsg").textContent = t(pb); $("hotMsg").style.color = "#ff6b6b"; applyHotkey(false).then(() => { $("hotMsg").textContent = t(pb); $("hotMsg").style.color = "#ff6b6b"; }); return; }
       await changeSetting({hotkeyMods: r.m, hotkeyKey: r.k, hotkey: true});
       applyHotkey(true);
     };
@@ -1213,17 +1214,19 @@ function renderRecords() {
 }
 
 /* ---------- raccourci clavier ---------- */
-const VKN = k => k >= 0x70 && k <= 0x7B ? "F" + (k - 0x6F) : String.fromCharCode(k);
+const VKSOLO = {0x2D: ["Inser", "Insert"], 0x24: ["Début", "Home"], 0x23: ["Fin", "End"], 0x21: ["Pg préc", "Page Up"], 0x22: ["Pg suiv", "Page Down"], 0x13: ["Pause", "Pause"], 0x91: ["Arrêt défil", "Scroll Lock"]};
+const VKN = k => k >= 0x70 && k <= 0x7B ? "F" + (k - 0x6F) : VKSOLO[k] ? VKSOLO[k][LANG === "fr" ? 0 : 1] : String.fromCharCode(k);
 function hotCombo(m, k) {
   const p = []; if (m & 2) p.push("Ctrl"); if (m & 1) p.push("Alt"); if (m & 4) p.push(LANG === "fr" ? "Maj" : "Shift");
   return [...p, VKN(k)].map(x => `<kbd>${x}</kbd>`).join(" + ");
 }
 function hotProblem(m, k) {
   const letter = k >= 65 && k <= 90, digit = k >= 48 && k <= 57, fkey = k >= 0x70 && k <= 0x7B;
-  if (!letter && !digit && !fkey) return "hotErrKey";
+  const solo = fkey || (k >= 0x21 && k <= 0x24) || k === 0x2D || k === 0x13 || k === 0x91;
+  if (!letter && !digit && !solo) return "hotErrKey";
   const n = [1, 2, 4].filter(b => m & b).length;
-  if (!n || (n < 2 && !fkey)) return "hotErrMods";
-  if (k === 0x73) return "hotErrDanger";
+  if (n < 2 && !solo) return "hotErrMods";
+  if (k === 0x73 && (m & 3)) return "hotErrDanger";
   if ((m & 3) === 3 && !(m & 4) && (digit || k === 69)) return "hotErrAltGr";
   return "";
 }

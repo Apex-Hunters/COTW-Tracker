@@ -54,7 +54,7 @@ Ce qu'il affiche
   · lancer avec Windows : le tracker démarre caché près de l'horloge et s'ouvre quand
     tu lances le jeu (option). Fermer la fenêtre (✕) le renvoie près de l'horloge ;
     clic droit sur son icône → Quitter pour l'arrêter.
-  · raccourci clavier (Ctrl + Alt + T par défaut, modifiable) : passe d'un affichage en
+  · raccourci clavier (F10 par défaut, modifiable) : passe d'un affichage en
     jeu à l'autre (Compact → Notifications → Les deux → Aucun), même en jeu. Une bulle
     indique l'affichage choisi. Les combinaisons dangereuses
     (Alt+F4…) ou qui servent à AltGr (@ # € …) sont refusées.
