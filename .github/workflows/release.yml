@@ -1,8 +1,11 @@
 name: Publier une version / Release
 
+# Une version est publiée quand le numéro AppVersion (app/version.go) change sur main.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: ["app/version.go", ".github/workflows/release.yml"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -17,31 +20,44 @@ jobs:
         with:
           go-version: "1.24"
 
-      - name: Vérifier que le tag correspond à AppVersion
+      - name: Lire la version
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          V=$(grep -oP 'AppVersion = "\K[^"]+' app/version.go)
-          if [ "v$V" != "$GITHUB_REF_NAME" ]; then echo "Tag $GITHUB_REF_NAME ≠ AppVersion v$V"; exit 1; fi
+          V=v$(grep -oP 'AppVersion = "\K[^"]+' app/version.go)
+          echo "tag=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "$V" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "La version $V existe déjà : rien à publier."; echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Compiler l'exe Windows
+        if: steps.ver.outputs.skip != '1'
         working-directory: app
         run: |
           go mod tidy
           GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui -s -w" -o ../dist/COTW_Tracker.exe .
 
       - name: Préparer le zip
+        if: steps.ver.outputs.skip != '1'
         run: |
           cp -r icons dist/
           (cd dist && zip -qr ../COTW_Tracker.zip COTW_Tracker.exe LISEZ-MOI.txt icons)
           sha256sum COTW_Tracker.zip > COTW_Tracker.zip.sha256
 
       - name: Extraire les notes de version du CHANGELOG
+        if: steps.ver.outputs.skip != '1'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
         run: |
-          awk -v v="## $GITHUB_REF_NAME" 'index($0, v) == 1 {f = 1; next} /^## v/ {f = 0} f' CHANGELOG.md > notes.md
-          test -s notes.md || { echo "Section $GITHUB_REF_NAME absente de CHANGELOG.md"; exit 1; }
+          awk -v v="## $TAG" 'index($0, v) == 1 {f = 1; next} /^## v/ {f = 0} f' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "Section $TAG absente de CHANGELOG.md"; exit 1; }
 
       - name: Publier la version
+        if: steps.ver.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
         run: |
-          gh release create "$GITHUB_REF_NAME" COTW_Tracker.zip COTW_Tracker.zip.sha256 \
-            --title "COTW Tracker $GITHUB_REF_NAME" --notes-file notes.md
+          gh release create "$TAG" COTW_Tracker.zip COTW_Tracker.zip.sha256 \
+            --title "COTW Tracker $TAG" --notes-file notes.md --target "$GITHUB_SHA"
