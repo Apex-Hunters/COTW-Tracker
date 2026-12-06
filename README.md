@@ -80,4 +80,3 @@ Fan project, not affiliated with Expansive Worlds or Avalanche Studios. Game nam
 - `app/` : code Go (Windows, WebView2) et interface `app/ui/index.html`
 - `icons/` : icônes livrées avec l'exe / icons shipped with the exe
 - `tools/data/` : génération de `app/data.json` à partir des fichiers du jeu / builds `app/data.json` from the game files (`COTW_ORG`, `COTW_STRINGS`)
-- Publier une version / release: ajouter la section `## vX.Y.Z` dans `CHANGELOG.md` et mettre à jour `AppVersion` dans `app/version.go` sur `main` — GitHub Actions compile et publie automatiquement.
