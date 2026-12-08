@@ -4,7 +4,7 @@
 
 Créé par / Made by **Lougan & Griidy**
 
-[⬇️ Télécharger la dernière version / Download the latest version](../../releases/latest)
+[⬇️ Télécharger la dernière version / Download the latest version](../../releases/latest) · [Nexus Mods](https://www.nexusmods.com/thehuntercallofthewild/mods/1260)
 
 ---
 
