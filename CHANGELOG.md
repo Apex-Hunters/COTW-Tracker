@@ -1,5 +1,23 @@
 # Journal des modifications / Changelog
 
+## v1.3.0 — 2026-12-08
+
+### 🇫🇷 Français
+- **Compatible avec le patch 9.4** du jeu (8 décembre 2026).
+- **Nouvelle réserve : Texas** (Goodnight Ranch) — fil en direct, bulles, fiche des espèces, zones de besoin et tableau de chasse.
+- **Nouvelles espèces** : porc sauvage, oryx à cornes en cimeterre (avec son Great One), Ankole-Watusi et cerf du père David.
+- **Mississippi Acres** : le cochon sauvage y est remplacé par le **porc sauvage**, comme dans le jeu.
+- **Fourrures mises à jour** : nouvelles fourrures rares pour le wapiti des Rocheuses (leucique, mélanique, érythristique) et le wapiti de Roosevelt (pie, leucique, érythristique), et fourrures d'événement ajoutées au jeu.
+- Les niveaux (1 à 5) des 4 nouvelles espèces sont encore des **estimations** : ils seront affinés.
+
+### 🇬🇧 English
+- **Compatible with game patch 9.4** (December 8, 2026).
+- **New reserve: Texas** (Goodnight Ranch) — live feed, notifications, species sheets, need zones and harvest log.
+- **New species**: Wild Hog, Scimitar-Horned Oryx (with its Great One), Ankole-Watusi and Père David's Deer.
+- **Mississippi Acres**: the Feral Pig is replaced there by the **Wild Hog**, as in the game.
+- **Updated furs**: new rare furs for the Rocky Mountain Elk (leucistic, melanistic, erythristic) and the Roosevelt Elk (piebald, leucistic, erythristic), plus event furs added to the game.
+- Levels (1 to 5) of the 4 new species are still **estimates**: they will be refined.
+
 ## v1.2.4 — 2026-12-06
 
 ### 🇫🇷 Français
