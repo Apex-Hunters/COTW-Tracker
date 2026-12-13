@@ -37,7 +37,12 @@ jobs:
         working-directory: app
         run: |
           go mod tidy
+          # Icône, manifeste et infos de version (onglet « Détails » des propriétés de l'exe)
+          go install github.com/tc-hib/go-winres@latest
+          V=$(grep -oP 'AppVersion = "\K[^"]+' version.go)
+          "$(go env GOPATH)/bin/go-winres" make --in winres/winres.json --arch amd64 --out rsrc --product-version "$V.0" --file-version "$V.0"
           GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui -s -w" -o ../dist/COTW_Tracker.exe .
+          python3 -c "import sys; d=open('../dist/COTW_Tracker.exe','rb').read(); sys.exit(0 if 'ProductName'.encode('utf-16-le') in d and 'Apex-Hunters'.encode('utf-16-le') in d else 'infos de version absentes')"
 
       - name: Préparer le zip
         if: steps.ver.outputs.skip != '1'

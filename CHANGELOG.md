@@ -1,5 +1,15 @@
 # Journal des modifications / Changelog
 
+## v1.8.3 — 2026-12-13
+
+### 🇫🇷 Français
+- **Infos de version dans l'exe** : nom du produit, version, auteurs et lien du projet apparaissent dans Propriétés → Détails. Ça aide Windows et les antivirus à reconnaître le tracker.
+- Le nom français d'Emerald Coast s'affiche enfin : « Côte d’Émeraude, Australie ».
+
+### 🇬🇧 English
+- **Version info in the exe**: product name, version, authors and project link show in Properties → Details. It helps Windows and antivirus software recognize the tracker.
+- Emerald Coast's French name finally shows: "Côte d’Émeraude, Australie".
+
 ## v1.8.2 — 2026-12-13
 
 ### 🇫🇷 Français

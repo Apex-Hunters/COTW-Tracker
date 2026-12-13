@@ -224,7 +224,8 @@ i18n = {"fr": {"sp": {}, "fur": {}, "res": {}, "lvl": []}, "en": {"lvl": []}}
 STR = Path(os.environ.get("COTW_STRINGS", "/mnt/user-data/uploads/d/COTW_Mods/string_ids.stringlookup"))
 RES_ALIAS = {"Sundarpatan Nepal Hunting Reserve": "Sundarpatan Hunting Reserve",
              "Tórr nan Sìthean Hunting Reserve": "Tòrr nan Sìthean Hunting Estate",
-             "Intisuyu Peru Hunting Reserve": "Intisuyu Hunting Reserve"}
+             "Intisuyu Peru Hunting Reserve": "Intisuyu Hunting Reserve",
+             "Emerald Coast": "Emerald Coast Australia"}
 if STR.exists():
     from adf import parse as _parse
     _r = _parse(STR.read_bytes())["stringlookup"]
