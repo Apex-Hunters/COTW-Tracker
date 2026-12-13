@@ -185,6 +185,17 @@ func (mo *Monitor) mobileMux() *http.ServeMux {
 		w.Write(GD.I18nRaw)
 	}))
 	mux.HandleFunc("/m/state", guard(true, func(w http.ResponseWriter, r *http.Request) {
+		// ?v=N : la page a déjà la version N -> 204 si rien n'a changé (relecture légère toutes les 2 s)
+		if v := r.URL.Query().Get("v"); v != "" {
+			mo.mu.Lock()
+			same := v == strconv.FormatInt(mo.version, 10)
+			mo.mu.Unlock()
+			if same {
+				w.Header().Set("Cache-Control", "no-store")
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
 		b := []byte("{}")
 		mo.safe("mobile", func() { b, _ = json.Marshal(mo.mobileView()) })
 		w.Header().Set("Content-Type", "application/json")

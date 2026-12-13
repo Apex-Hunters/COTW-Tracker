@@ -1,5 +1,15 @@
 # Journal des modifications / Changelog
 
+## v1.9.1 — 2026-12-13
+
+### 🇫🇷 Français
+- **Page mobile sur iPhone** : la page ne reste plus « en chargement » sans fin. Elle relit maintenant le tracker toutes les 2 secondes au lieu de garder une connexion ouverte en permanence. La petite vidéo du bouton 🔆 n'est plus chargée tant qu'on ne l'utilise pas.
+- La page ne se redessine que si quelque chose a changé (moins de clignotements).
+
+### 🇬🇧 English
+- **Mobile page on iPhone**: the page no longer stays "loading" forever. It now checks the tracker every 2 seconds instead of keeping a connection open all the time. The 🔆 button's tiny video isn't loaded until you use it.
+- The page only redraws when something changed (less flicker).
+
 ## v1.9.0 — 2026-12-13
 
 ### 🇫🇷 Français

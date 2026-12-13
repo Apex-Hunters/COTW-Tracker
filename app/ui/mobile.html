@@ -65,7 +65,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="banner" id="banner" hidden></div>
 </div>
 <div id="main"></div>
-<video id="nsv" playsinline muted loop preload="auto"><source src="/m/nosleep.webm" type="video/webm"><source src="/m/nosleep.mp4" type="video/mp4"></video>
+<video id="nsv" playsinline muted loop preload="none"><source src="/m/nosleep.webm" type="video/webm"><source src="/m/nosleep.mp4" type="video/mp4"></video>
 <script>
 const K = {
   live: ["En direct", "Live"], offline: ["Hors ligne", "Offline"], noGame: ["Pas de partie", "No game"],
@@ -154,33 +154,36 @@ function render() {
 }
 try { F = localStorage.getItem("cotwF") || "all"; if (!PASS[F]) F = "all"; } catch (e) {}
 
-let busy = false, again = false, lastOK = 0;
+// Relecture toutes les 2 s (pas de flux continu : sur iPhone, Safari affichait la page « en chargement » sans fin).
+// Le PC répond 204 quand rien n'a changé.
+let busy = false, timer = null, fails = 0, lastSig = "";
 async function load() {
-  if (busy) { again = true; return; }
-  busy = true;
+  if (busy) return;
+  busy = true; clearTimeout(timer);
+  let wait = 2000;
   try {
-    const r = await fetch("/m/state?k=" + encodeURIComponent(KEY), {cache: "no-store"});
+    const q = "/m/state?k=" + encodeURIComponent(KEY) + (V ? "&v=" + V.version : "");
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(q, {cache: "no-store", signal: ctl.signal}); clearTimeout(to);
     if (r.status === 403) { msg("badKeyT", "badKey"); status("offline"); $("banner").hidden = true; busy = false; return; }
-    const v = await r.json();
-    SET = {theme: v.theme, weight: v.weight, clock: v.clock};
-    const lang = v.lang || (/^fr/i.test(navigator.language || "") ? "fr" : "en");
-    if (lang !== LANG || !GN.fr) { LANG = lang; if (!GN.fr) { try { GN = await (await fetch("/m/i18n?k=" + encodeURIComponent(KEY))).json(); } catch (e) {} } wakeLabel(); }
-    V = v; lastOK = Date.now(); render();
-  } catch (e) { if (V) status("offline"); else msg("waitT", "wait"); }
+    if (r.status !== 204) {
+      const v = await r.json();
+      SET = {theme: v.theme, weight: v.weight, clock: v.clock};
+      const lang = v.lang || (/^fr/i.test(navigator.language || "") ? "fr" : "en");
+      if (lang !== LANG || !GN.fr) { LANG = lang; if (!GN.fr) { try { GN = await (await fetch("/m/i18n?k=" + encodeURIComponent(KEY))).json(); } catch (e) {} } wakeLabel(); }
+      const sig = JSON.stringify([v.events, v.total, v.dia, v.go, v.rare, v.vrare, v.streak, v.unharvested, v.live, v.reserve, Math.floor(v.gameTime * 60), v.theme, v.lang, v.weight, v.clock]);
+      const offline = $("st").classList.contains("off");
+      V = v;
+      if (sig !== lastSig || offline) { lastSig = sig; render(); }
+    } else if ($("st").classList.contains("off")) render();
+    fails = 0;
+  } catch (e) {
+    fails++; wait = Math.min(2000 * fails, 10000);
+    if (V) status("offline"); else msg("waitT", "wait");
+  }
   busy = false;
-  if (again) { again = false; load(); }
+  if (document.visibilityState === "visible") timer = setTimeout(load, wait);
 }
-
-let es = null;
-function connect() {
-  if (es) es.close();
-  es = new EventSource("/m/stream?k=" + encodeURIComponent(KEY));
-  es.onmessage = () => load();
-  es.onerror = () => { if (V) status("offline"); };
-  es.onopen = () => load();
-}
-// filet de sécurité : si le flux se tait, on relit l'état
-setInterval(() => { if (Date.now() - lastOK > 20000) load(); }, 10000);
 
 // ---------- garder l'écran allumé (petite vidéo muette en boucle) ----------
 let wakeWanted = false;
@@ -194,7 +197,7 @@ async function wakeOn() {
 function wakeOff() { vid.pause(); wakeWanted = false; try { localStorage.setItem("cotwWake", "0"); } catch (e) {} wakeLabel(); }
 $("wake").onclick = () => wakeWanted ? wakeOff() : wakeOn();
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") return;
+  if (document.visibilityState !== "visible") { clearTimeout(timer); return; }
   load();
   if (wakeWanted && vid.paused) vid.play().catch(() => { wakeWanted = false; wakeLabel(); $("wake").textContent = "🔆 " + t("wakeFail"); });
 });
@@ -203,7 +206,7 @@ wakeLabel();
 try { if (localStorage.getItem("cotwWake") === "1") vid.play().then(() => { wakeWanted = true; wakeLabel(); }).catch(() => { $("wake").textContent = "🔆 " + t("wakeFail"); }); } catch (e) {}
 
 if (!KEY) { msg("noKeyT", "noKey"); status("offline"); $("banner").hidden = true; }
-else { msg("waitT", "wait"); connect(); load(); }
+else { msg("waitT", "wait"); if (document.readyState === "complete") load(); else addEventListener("load", () => setTimeout(load, 50)); }
 </script>
 </body>
 </html>
