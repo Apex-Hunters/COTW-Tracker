@@ -1,5 +1,13 @@
 # Journal des modifications / Changelog
 
+## v1.7.1 — 2026-12-13
+
+### 🇫🇷 Français
+- **Apparence Moderne** : « Suivre la réserve actuelle » est de retour dans la liste des réserves (en haut à gauche). Quand elle est choisie, le nom de la réserve suivie s'affiche à côté.
+
+### 🇬🇧 English
+- **Modern appearance**: "Follow current reserve" is back in the reserve list (top left). When it's selected, the followed reserve's name shows next to it.
+
 ## v1.7.0 — 2026-12-13
 
 ### 🇫🇷 Français

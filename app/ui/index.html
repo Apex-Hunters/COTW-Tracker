@@ -109,7 +109,7 @@ body.modern:not(.compact) .app{display:none}
 body.modern:not(.compact) #modern{display:flex}
 .mtop{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .mtop .mlogo{width:34px;height:34px;object-fit:contain}
-.mtop select{background:none;border:0;font-size:16px;font-weight:700;color:var(--text);cursor:pointer;max-width:360px}
+.mtop select{background:none;border:0;font-size:16px;font-weight:700;color:var(--text);cursor:pointer;max-width:520px}
 .mtop select option{background:var(--panel);font-size:13px;font-weight:400}
 .mtop .mst{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
 .mtop .mst .mpline{margin:0}
@@ -1166,7 +1166,7 @@ function renderModern() {
   const v = S.v; if (!v || !isModern()) return;
   const live = v.reserve === v.current;
   const rname = v.reserveKey ? resN(v.reserveKey, v.reserveName) : t(v.unknown ? "unkRes" : "noReserve");
-  const opts = `<option value="-1">${S.res < 0 ? esc(rname) : t("follow")}</option>` + v.reserves.map(r => `<option value="${r.idx}">${esc(resN(r.key, r.name))}</option>`).join("");
+  const opts = `<option value="-1">${t("follow")}${S.res < 0 && v.reserveKey ? " · " + esc(rname) : ""}</option>` + v.reserves.map(r => `<option value="${r.idx}">${esc(resN(r.key, r.name))}</option>`).join("");
   const st = {"Suivi en direct": "stLive", "Dossier de sauvegarde introuvable": "stNoDir"}[v.status];
   $("mTop").innerHTML = `${v.reserveKey ? `<img class="mlogo" src="/icons/reserves/${v.reserveKey}.png" alt="" onerror="this.style.visibility='hidden'">` : ""}
     <select id="mResSel" title="${esc(rname)}">${opts}</select>
