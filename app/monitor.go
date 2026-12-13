@@ -404,6 +404,7 @@ func (mo *Monitor) tick() {
 				for i := 0; i < u-prev && i < 5; i++ {
 					mo.insertEvent(Event{T: time.Now().UnixMilli(), Res: mo.current, Type: "down", Kid: "down"})
 				}
+				mo.mergeDownGone() // la disparition est peut-être déjà dans le fil
 				writeJSON(filepath.Join(mo.dataDir, "events.json"), mo.events)
 			}
 			mo.unharvested, mo.unhKnown = u, true
@@ -604,7 +605,7 @@ func (mo *Monitor) reconcile() bool {
 				best, bestD = i, d
 			}
 		}
-		down := mo.findDown("down", kt)
+		down := mo.findDown("down", kt, k.Sp)
 		fresh := time.Now().Unix()-k.T < 15*60
 		if k.Seen > 0 {
 			fresh = time.Now().UnixMilli()-k.Seen < 15*60*1000
@@ -647,6 +648,55 @@ func (mo *Monitor) reconcile() bool {
 	if mo.mergeGone() {
 		changed = true
 	}
+	if mo.mergeDownGone() {
+		changed = true
+	}
+	return changed
+}
+
+// mergeDownGone : une « Bête à terre » encore sans espèce et la disparition d'un animal de la même
+// réserve quelques secondes plus tard (ou un peu avant) = la même bête. On fusionne les deux lignes :
+// la ligne « À terre » prend l'espèce, le niveau, le sexe, le poids, le TR et la fourrure, et le
+// « Disparu » en double est retiré. La récupération complétera ensuite la ligne (findDown).
+const downGoneBefore, downGoneAfter = 60 * 1000, 3 * 60 * 1000
+
+func (mo *Monitor) mergeDownGone() bool {
+	changed := false
+	for i := 0; i < len(mo.events); i++ {
+		d := mo.events[i]
+		if d.Type != "down" || d.Sp != "" {
+			continue
+		}
+		best, bestD := -1, int64(1<<62)
+		for j := range mo.events {
+			g := mo.events[j]
+			if g.Type != "gone" || g.Res != d.Res || g.Sp == "" {
+				continue
+			}
+			if g.T < d.T-downGoneBefore || g.T > d.T+downGoneAfter {
+				continue
+			}
+			dt := g.T - d.T
+			if dt < 0 {
+				dt = -dt
+			}
+			if dt < bestD {
+				best, bestD = j, dt
+			}
+		}
+		if best < 0 {
+			continue
+		}
+		g := mo.events[best]
+		diag("fil : bête à terre fusionnée avec la disparition %s %.1f (%d s d'écart)", g.Sp, g.TR, bestD/1000)
+		e := &mo.events[i]
+		e.Sp, e.Lvl, e.G, e.W, e.TR, e.Fur, e.R, e.Medal = g.Sp, g.Lvl, g.G, g.W, g.TR, g.Fur, g.R, g.Medal
+		mo.events = append(mo.events[:best], mo.events[best+1:]...)
+		if best < i {
+			i--
+		}
+		changed = true
+	}
 	return changed
 }
 
@@ -686,11 +736,18 @@ func (mo *Monitor) mergeGone() bool {
 	return changed
 }
 
-// findDown : la « Bête à terre » sans espèce la plus ancienne (marque kid) d'avant ce prélèvement.
-func (mo *Monitor) findDown(kid string, kt int64) int {
-	for i := range mo.events {
-		e := mo.events[i]
-		if e.Type == "down" && e.Kid == kid && e.T <= kt+2*60*1000 && kt-e.T < 3600*1000 {
+// findDown : la « Bête à terre » (marque kid) d'avant ce prélèvement, la plus ancienne :
+// d'abord une déjà fusionnée avec la même espèce, puis une encore sans espèce, puis n'importe laquelle.
+func (mo *Monitor) findDown(kid string, kt int64, sp string) int {
+	for pass := 0; pass < 3; pass++ {
+		for i := range mo.events {
+			e := mo.events[i]
+			if e.Type != "down" || e.Kid != kid || e.T > kt+2*60*1000 || kt-e.T >= 3600*1000 {
+				continue
+			}
+			if (pass == 0 && (sp == "" || e.Sp != sp)) || (pass == 1 && e.Sp != "") {
+				continue
+			}
 			return i
 		}
 	}
@@ -698,6 +755,9 @@ func (mo *Monitor) findDown(kid string, kt int64) int {
 }
 
 func fillFromKill(e *Event, k Kill, kid string) {
+	if e.Sp != "" && e.Sp != k.Sp { // fusion avec la mauvaise disparition : on oublie niveau, sexe, poids
+		e.Lvl, e.G, e.W = 0, "", 0
+	}
 	e.Type, e.Sp, e.TR, e.Fur, e.Kid = "harvest", k.Sp, k.Score, k.Fur, kid
 	e.Medal, e.R = medalOfTier(k.Tier), furRarity(k.Sp, k.Fur)
 }

@@ -1,5 +1,15 @@
 # Journal des modifications / Changelog
 
+## v1.8.2 — 2026-12-13
+
+### 🇫🇷 Français
+- **Bête à terre et disparition fusionnées** : quand une bête tombe, sa disparition de la population ne fait plus une ligne « Disparu » à part. La ligne « À terre » prend tout de suite l'espèce, le niveau, le sexe, le poids, le TR et la fourrure, puis devient « Abattu » à la récupération. Valable pour tes bêtes et celles de tes amis.
+- Logos des réserves **Intisuyu (Pérou)** et **Goodnight Ranch (Texas)** ajoutés.
+
+### 🇬🇧 English
+- **Downed animal and disappearance merged**: when an animal falls, its disappearance from the population no longer makes a separate "Despawned" line. The "Down" line right away gets the species, level, sex, weight, TR and fur, then becomes "Harvested" at recovery. Works for your animals and your friends'.
+- Added the **Intisuyu (Peru)** and **Goodnight Ranch (Texas)** reserve logos.
+
 ## v1.8.1 — 2026-12-13
 
 ### 🇫🇷 Français

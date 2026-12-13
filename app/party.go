@@ -204,6 +204,7 @@ func (mo *Monitor) mergePlayers(list []Player) {
 			mo.mp.seenKill[key] = true
 			diag("multi : bête à terre de %s (il y a %d s)", p.Name, (now-at)/1000)
 			mo.insertEvent(Event{T: at, Res: mo.current, Type: "down", Kid: "fd:" + p.ID, Who: p.Name})
+			mo.mergeDownGone()
 			writeJSON(filepath.Join(mo.dataDir, "events.json"), mo.events)
 			changed = true
 		}
@@ -302,7 +303,7 @@ func (mo *Monitor) friendKill(name, pid string, k PKill, kt int64) {
 			best, bestD = i, d
 		}
 	}
-	down := mo.findDown("fd:"+pid, kt)
+	down := mo.findDown("fd:"+pid, kt, k.Sp)
 	if best >= 0 {
 		e := &mo.events[best]
 		e.Type, e.Kid, e.Who = "harvest", "f:"+k.ID, name
