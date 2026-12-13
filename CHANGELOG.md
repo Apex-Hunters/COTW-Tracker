@@ -1,5 +1,19 @@
 # Journal des modifications / Changelog
 
+## v1.8.0 — 2026-12-13
+
+### 🇫🇷 Français
+- **Bête à terre** : dès qu'une bête tombe, une ligne « À terre · à récupérer » apparaît dans le fil (et une bulle en jeu), sans attendre qu'elle soit récupérée. Le jeu n'écrit l'espèce qu'à la récupération : la ligne se complète alors toute seule (espèce, TR, fourrure, médaille).
+- **Multijoueur** : les bêtes à terre de tes amis s'affichent aussi tout de suite chez toi, avec leur nom, puis se complètent à la récupération.
+- **Tes propres prélèvements s'affichent toujours dans ton fil**, même quand la population de la réserve ne bouge pas (cas fréquent en multi : avant, chaque joueur voyait les bêtes des autres mais pas les siennes).
+- Si la disparition de la bête arrive plus tard dans la population, elle complète la ligne (niveau, sexe, poids) au lieu de faire un doublon.
+
+### 🇬🇧 English
+- **Animal down**: as soon as an animal falls, a "Down · to recover" line shows in the feed (and an in-game bubble), without waiting for it to be recovered. The game only writes the species at recovery: the line then fills itself in (species, TR, fur, medal).
+- **Multiplayer**: your friends' downed animals also show right away for you, with their name, then fill in at recovery.
+- **Your own harvests always show in your feed**, even when the reserve's population doesn't change (common in multiplayer: before, each player saw the others' animals but not their own).
+- If the animal's disappearance shows up later in the population, it completes the line (level, sex, weight) instead of making a duplicate.
+
 ## v1.7.3 — 2026-12-13
 
 ### 🇫🇷 Français

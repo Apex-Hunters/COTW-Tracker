@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"crypto/subtle"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"path/filepath"
@@ -38,7 +39,8 @@ type Player struct {
 	Shots   int     `json:"shots"`
 	Hits    int     `json:"hits"`
 	Far     float64 `json:"far"`
-	Seen    int64   `json:"seen"` // dernier échange (ms, côté réception)
+	Downs   []int64 `json:"downs,omitempty"` // bêtes à terre pas encore récupérées (ms)
+	Seen    int64   `json:"seen"`            // dernier échange (ms, côté réception)
 }
 
 const (
@@ -108,6 +110,12 @@ func sessShots(s *Session) (shots, hits int) {
 // selfPlayer : résumé de la session en cours (appelé avec le verrou).
 func (mo *Monitor) selfPlayer() Player {
 	p := Player{ID: mo.playerID(), Name: mo.playerName(), Me: true, Kills: []PKill{}}
+	now := time.Now().UnixMilli()
+	for _, e := range mo.events {
+		if e.Type == "down" && e.Kid == "down" && now-e.T < 3600*1000 {
+			p.Downs = append(p.Downs, e.T)
+		}
+	}
 	if mo.sess == nil {
 		return p
 	}
@@ -172,6 +180,16 @@ func (mo *Monitor) mergePlayers(list []Player) {
 			changed = true
 		}
 		mo.mp.party[p.ID] = &p
+		for _, d := range p.Downs { // bête à terre chez un ami : ligne tout de suite
+			key := p.ID + "|d|" + fmt.Sprint(d)
+			if mo.mp.seenKill[key] || now-d > friendKillOK*1000 || mo.current < 0 {
+				continue
+			}
+			mo.mp.seenKill[key] = true
+			mo.insertEvent(Event{T: d, Res: mo.current, Type: "down", Kid: "fd:" + p.ID, Who: p.Name})
+			writeJSON(filepath.Join(mo.dataDir, "events.json"), mo.events)
+			changed = true
+		}
 		for _, k := range p.Kills {
 			key := p.ID + "|" + k.ID
 			if k.ID == "" || mo.mp.seenKill[key] {
@@ -179,7 +197,7 @@ func (mo *Monitor) mergePlayers(list []Player) {
 			}
 			mo.mp.seenKill[key] = true
 			if time.Now().Unix()-k.T < friendKillOK {
-				mo.friendKill(p.Name, k)
+				mo.friendKill(p.Name, p.ID, k)
 				changed = true
 			}
 		}
@@ -227,7 +245,7 @@ func furRarity(sp, label string) int {
 
 // friendKill : une bête abattue par un ami. Si sa disparition est déjà dans le fil, la ligne devient
 // « Abattu · <nom> » ; sinon une ligne est ajoutée.
-func (mo *Monitor) friendKill(name string, k PKill) {
+func (mo *Monitor) friendKill(name, pid string, k PKill) {
 	for _, e := range mo.events {
 		if e.Kid == "f:"+k.ID {
 			return // déjà dans le fil (par ex. après un redémarrage du tracker)
@@ -263,19 +281,22 @@ func (mo *Monitor) friendKill(name string, k PKill) {
 			best, bestD = i, d
 		}
 	}
+	down := mo.findDown("fd:"+pid, kt)
 	if best >= 0 {
 		e := &mo.events[best]
 		e.Type, e.Kid, e.Who = "harvest", "f:"+k.ID, name
 		if m := medalOfTier(k.Tier); m != "" {
 			e.Medal = m
 		}
+		if down >= 0 {
+			mo.events = append(mo.events[:down], mo.events[down+1:]...)
+		}
+	} else if down >= 0 { // sa « Bête à terre » reçoit l'espèce, le TR et la fourrure
+		fillFromKill(&mo.events[down], Kill{Sp: k.Sp, Score: k.Score, Fur: k.Fur, Tier: k.Tier}, "f:"+k.ID)
+		mo.events[down].Who = name
 	} else {
-		ev := Event{T: kt, Res: res, Sp: k.Sp, Type: "harvest", TR: k.Score, Medal: medalOfTier(k.Tier), Fur: k.Fur,
-			R: furRarity(k.Sp, k.Fur), Kid: "f:" + k.ID, Who: name}
-		i := sort.Search(len(mo.events), func(i int) bool { return mo.events[i].T > kt })
-		mo.events = append(mo.events, Event{})
-		copy(mo.events[i+1:], mo.events[i:])
-		mo.events[i] = ev
+		mo.insertEvent(Event{T: kt, Res: res, Sp: k.Sp, Type: "harvest", TR: k.Score, Medal: medalOfTier(k.Tier), Fur: k.Fur,
+			R: furRarity(k.Sp, k.Fur), Kid: "f:" + k.ID, Who: name})
 	}
 	writeJSON(filepath.Join(mo.dataDir, "events.json"), mo.events)
 }

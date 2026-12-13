@@ -52,8 +52,8 @@ button,select,input{font:inherit;color:inherit}
 .ev>*{overflow:hidden;text-overflow:ellipsis}
 .evh{margin:0 6px;padding:6px 6px;font-family:"Segoe UI";font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);border-radius:0}
 .feed .ev{margin-left:0;margin-right:0}
-.ev.spawn{background:var(--spawn)}.ev.gone{background:var(--gone)}.ev.harvest{background:var(--harv)}
-.ev .ty{font-weight:700}.ev.spawn .ty{color:#58e07a}.ev.gone .ty{color:#ff5d5d}.ev.harvest .ty{color:#ffab4a}
+.ev.spawn{background:var(--spawn)}.ev.gone{background:var(--gone)}.ev.harvest,.ev.down{background:var(--harv)}.ev.down{opacity:.92}.ev.down i{color:#ffcf99}
+.ev .ty{font-weight:700}.ev.spawn .ty{color:#58e07a}.ev.gone .ty{color:#ff5d5d}.ev.harvest .ty,.ev.down .ty{color:#ffab4a}
 .ev .num{text-align:right}
 .ev.new{animation:flash 1.6s ease-out}
 @keyframes flash{from{filter:brightness(1.9)}to{filter:none}}
@@ -132,7 +132,8 @@ body.modern:not(.compact) #modern{display:flex}
 .chip.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
 .mfeed{flex:1;overflow:auto;padding:0 16px 16px}
 .mev{width:100%;display:grid;grid-template-columns:28px 64px minmax(160px,1fr) 76px 90px 84px 18px;gap:10px;align-items:center;padding:7px 10px;margin-bottom:4px;border-radius:8px;border:1px solid #1f2428;background:var(--panel);cursor:pointer;text-align:left}
-.mev.spawn{box-shadow:inset 3px 0 0 #58e07a}.mev.gone{box-shadow:inset 3px 0 0 #ff5d5d}.mev.harvest{box-shadow:inset 3px 0 0 #ffab4a}
+.mev.spawn{box-shadow:inset 3px 0 0 #58e07a}.mev.gone{box-shadow:inset 3px 0 0 #ff5d5d}.mev.harvest,.mev.down{box-shadow:inset 3px 0 0 #ffab4a}
+.mev .dico{width:26px;text-align:center;font-size:18px}.pill.down{color:#ffab4a;border-color:#ffab4a;border-style:dashed}
 .mev.new{animation:mflash 1.6s ease-out}@keyframes mflash{from{background:var(--accent-bg)}}
 .mev>img,.mev>svg{width:26px;height:26px;object-fit:contain}
 .mev .who{color:#ffab4a;font-weight:600}.mev .t{color:var(--muted)}.mev .n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mev .n b{font-weight:600}
@@ -638,6 +639,7 @@ const K = {
   mZonesOff: ["Visible quand le tracker suit la réserve où tu joues.", "Shown when the tracker follows the reserve you're playing."],
   fAll: ["Tout", "All"], fSpawnS: ["Apparitions", "Spawns"], fHarv: ["Abattus", "Killed"], prevSp: ["Espèces précédentes", "Previous species"], nextSp: ["Espèces suivantes", "Next species"],
   closeL: ["Fermer", "Close"],
+  downK: ["À terre", "Down"], downQ: ["à récupérer", "to recover"], downSp: ["Bête à terre · à récupérer", "Animal down · to recover"],
  stGen: ["Général", "General"], stGame: ["En jeu", "In game"], stStart: ["Démarrage", "Startup"],
   mpT: ["Multijoueur", "Multiplayer"], mpOff: ["Désactivé", "Off"], mpHost: ["Je suis l'hôte", "I'm the host"], mpGuest: ["Je suis invité", "I'm a guest"],
   mpNote: ["En multi, seul le jeu de l'hôte enregistre les animaux. L'hôte partage donc sa population avec le tracker des invités, par Radmin VPN.", "In multiplayer, only the host's game saves the animals. So the host shares their population with the guests' trackers, through Radmin VPN."],
@@ -927,7 +929,7 @@ function evPass(e) {
   if ($("fSpawn").checked && e.type !== "spawn") return false;
   return true;
 }
-const TYPEK = {spawn: "spawned", gone: "gone", harvest: "harvest"};
+const TYPEK = {spawn: "spawned", gone: "gone", harvest: "harvest", down: "downK"};
 
 function renderFeed() {
   const v = S.v;
@@ -949,10 +951,10 @@ function renderFeed() {
     return `<div class="ev ${e.type} ${isNew ? "new" : ""}">
       <span>${clock(e.t)}</span><span>${e.lvl ? `${t("lvlShort")} ${e.lvl}<span class="lvn"> - ${lvlN(e.lvl)}</span>` : ""}</span>
       <span class="${e.g === "m" ? "ml" : "fl"}">${e.g ? (e.g === "m" ? "♂" : "♀") : ""}</span>
-      <span>${esc(spN(e.sp))}${e.who ? ` <span class="who">· ${esc(e.who)}</span>` : ""}</span><span class="ty">${t(TYPEK[e.type])}</span>
-      <span class="num">${e.w ? wt(e.w) : ""}</span><span class="num">${nf(e.tr, 1)}</span>
+      <span>${e.sp ? esc(spN(e.sp)) : `<i>${t("downQ")}</i>`}${e.who ? ` <span class="who">· ${esc(e.who)}</span>` : ""}</span><span class="ty">${t(TYPEK[e.type])}</span>
+      <span class="num">${e.w ? wt(e.w) : ""}</span><span class="num">${e.tr ? nf(e.tr, 1) : ""}</span>
       <span>${MEDAL[e.medal] && ["gold", "diamond", "go"].includes(e.medal) ? MEDAL[e.medal] : ""}</span>
-      <span class="r${e.r}">[${esc(furN(e.fur))}]</span></div>`;
+      <span class="r${e.r}">${e.fur ? `[${esc(furN(e.fur))}]` : ""}</span></div>`;
   }).join("");
   if (S.first || atBottom) box.scrollTop = box.scrollHeight; // suit les nouveautés sauf si tu remontes dans l'historique
   S.first = false;
@@ -1160,7 +1162,7 @@ $("mTiles").addEventListener("wheel", e => {
 }, {passive: false});
 function mPass(e) {
   const gold = ["gold", "diamond", "go"].includes(e.medal);
-  return M.mf === "all" || (M.mf === "gold" && gold) || (M.mf === "rare" && (e.r >= 2 || e.medal === "go")) || (M.mf === "spawn" && e.type === "spawn") || (M.mf === "harv" && e.type === "harvest");
+  return M.mf === "all" || (M.mf === "gold" && gold) || (M.mf === "rare" && (e.r >= 2 || e.medal === "go")) || (M.mf === "spawn" && e.type === "spawn") || (M.mf === "harv" && (e.type === "harvest" || e.type === "down"));
 }
 function mSetFilter(f) {
   M.mf = f; // les bulles en jeu suivent le même filtre (cases du fil classique)
@@ -1203,13 +1205,13 @@ function renderModern() {
   $("mFeed").innerHTML = evs.length ? evs.map(e => {
     const id = e.t + e.sp + e.tr + e.type, isNew = !M.first && !M.seen.has(id); M.seen.add(id);
     const gold = MEDAL[e.medal] && ["gold", "diamond", "go"].includes(e.medal);
-    const sub = [e.lvl ? lvlTxt(e.lvl) : "", e.g ? `<span class="${e.g === "m" ? "ml" : "fl"}">${e.g === "m" ? "♂" : "♀"}</span>` : "", `<span class="r${e.r}">${esc(furN(e.fur))}</span>`].filter(Boolean).join(" · ");
-    return `<button class="mev ${e.type} ${isNew ? "new" : ""}" data-k="${e.sp}">${spIcon(e.sp, spN(e.sp), "", 26)}<span class="t">${clock(e.t)}</span>
-      <span class="n"><b>${esc(spN(e.sp))}</b>${e.who ? ` <span class="who">· ${esc(e.who)}</span>` : ""}<span class="sub">${sub}</span></span>
-      <span class="pill ${e.type}">${t(TYPEK[e.type])}</span><span class="num">${e.w ? wt(e.w) + " " + wu() : ""}</span><span class="tr">TR ${nf(e.tr, 1)}</span><span>${gold ? MEDAL[e.medal] : ""}</span></button>`;
+    const sub = [e.lvl ? lvlTxt(e.lvl) : "", e.g ? `<span class="${e.g === "m" ? "ml" : "fl"}">${e.g === "m" ? "♂" : "♀"}</span>` : "", e.fur ? `<span class="r${e.r}">${esc(furN(e.fur))}</span>` : ""].filter(Boolean).join(" · ");
+    return `<button class="mev ${e.type} ${isNew ? "new" : ""}" data-k="${e.sp}">${e.sp ? spIcon(e.sp, spN(e.sp), "", 26) : `<span class="dico">🎯</span>`}<span class="t">${clock(e.t)}</span>
+      <span class="n"><b>${e.sp ? esc(spN(e.sp)) : t("downSp")}</b>${e.who ? ` <span class="who">· ${esc(e.who)}</span>` : ""}<span class="sub">${sub}</span></span>
+      <span class="pill ${e.type}">${t(TYPEK[e.type])}</span><span class="num">${e.w ? wt(e.w) + " " + wu() : ""}</span><span class="tr">${e.tr ? "TR " + nf(e.tr, 1) : ""}</span><span>${gold ? MEDAL[e.medal] : ""}</span></button>`;
   }).join("") : `<div class="empty">${live ? t("feedEmpty") : t("feedNone")}</div>`;
   M.first = false;
-  $("mFeed").querySelectorAll(".mev").forEach(b => b.onclick = () => mPick(b.dataset.k));
+  $("mFeed").querySelectorAll(".mev").forEach(b => b.onclick = () => b.dataset.k && mPick(b.dataset.k));
 
   const best = [];
   sps.forEach(s => (s.groups || []).forEach(g => g.animals.forEach(a => { if (a.medal === "diamond" || a.go || a.r >= 3) best.push({s, a}); })));
@@ -1667,6 +1669,7 @@ function applyOverlay(mode, fromHotkey) {
 const NB = {
   spawn: {bg: "rgba(23,58,35,0.93)", bd: "#58e07a"},
   harvest: {bg: "rgba(74,42,18,0.93)", bd: "#ffab4a"},
+  down: {bg: "rgba(74,42,18,0.93)", bd: "#ffab4a"},
   gone: {bg: "rgba(61,26,29,0.93)", bd: "#ff5d5d"},
   info: {bg: "rgba(23,26,29,0.93)", bd: "#9aa3a8"},
 };
@@ -1697,7 +1700,7 @@ function sendBubble(kind, parts) {
     else { cx.font = fnt(p); cx.fillStyle = p.c || "#e9ecee"; cx.fillText(p.txt, x, h / 2 + s); }
     x += p.w + gap;
   });
-  const life = kind === "harvest" ? 60000 : 20000; // bête abattue : 1 min ; apparue / disparue : 20 s
+  const life = kind === "harvest" || kind === "down" ? 60000 : 20000; // bête abattue : 1 min ; apparue / disparue : 20 s
   try { window.cotwNotify(cv.toDataURL("image/png").split(",")[1], life); } catch (e) {}
 }
 function notifyInfo(txt) { sendBubble("info", [{txt, b: true}]); }
@@ -1708,11 +1711,11 @@ function notifyEvent(e) {
     {txt: e.who ? t("friendKill", e.who) : t(TYPEK[e.type]), b: true, c: NB[e.type] ? NB[e.type].bd : "#e9ecee"},
     {txt: clock(e.t)}];
   if (e.lvl) parts.push({txt: `${t("lvlShort")} ${e.lvl}`});
-  parts.push({txt: `${e.g ? (e.g === "m" ? "♂ " : "♀ ") : ""}${spN(e.sp)}`});
+  parts.push({txt: e.sp ? `${e.g ? (e.g === "m" ? "♂ " : "♀ ") : ""}${spN(e.sp)}` : t("downSp")});
   if (e.w) parts.push({txt: `${wt(e.w)} ${S.set.weight === "lb" ? "lb" : "kg"}`});
-  parts.push({txt: `TR ${nf(e.tr, 1)}`});
+  if (e.tr) parts.push({txt: `TR ${nf(e.tr, 1)}`});
   if (["gold", "diamond", "go"].includes(e.medal) && MEDAL_IMG[e.medal]) parts.push({img: MEDAL_IMG[e.medal]});
-  parts.push({txt: `[${furN(e.fur)}]`, c: furC});
+  if (e.fur) parts.push({txt: `[${furN(e.fur)}]`, c: furC});
   sendBubble(e.type, parts);
 }
 // Nouvelles lignes du fil depuis le dernier passage → une bulle chacune (si le mode le demande).
@@ -1728,6 +1731,7 @@ function notifyNew() {
   evs.filter(e => {
     const was = prev.get(key(e));
     if (e.who) return was !== e.type + e.who && now - e.t < 900000; // bête abattue par un ami
+    if (was === undefined && e.type === "harvest" && e.kid && e.kid !== "shot") return now - e.t < 1800000; // « à terre » complétée à la récupération
     if (was === undefined) return now - e.t < 120000;
     return was !== e.type && e.type === "harvest" && now - e.t < 600000;
   }).filter(evPass).sort((a, b) => a.t - b.t).forEach(notifyEvent);

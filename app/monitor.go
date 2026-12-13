@@ -388,11 +388,12 @@ func (mo *Monitor) tick() {
 			if !mo.unhKnown {
 				prev = 0 // au démarrage : animaux déjà tirés mais pas encore récupérés
 			}
-			for i := 0; i < u-prev; i++ {
-				mo.shots = append(mo.shots, shot{mod, time.Now().UnixMilli()})
-			}
-			if u > prev {
-				mo.matchShots()
+			// une hausse de « non récupérés » = une bête vient d'être abattue (le jeu n'écrit l'espèce
+			// qu'à la récupération) : ligne « Bête à terre » tout de suite, complétée à la récupération
+			if u > prev && mo.unhKnown && mo.current >= 0 {
+				for i := 0; i < u-prev && i < 5; i++ {
+					mo.insertEvent(Event{T: time.Now().UnixMilli(), Res: mo.current, Type: "down", Kid: "down"})
+				}
 				writeJSON(filepath.Join(mo.dataDir, "events.json"), mo.events)
 			}
 			mo.unharvested, mo.unhKnown = u, true
@@ -547,13 +548,15 @@ func (mo *Monitor) matchShots() {
 	mo.shots = keep
 }
 
-// reconcile associe chaque prélèvement du journal de chasse à l'animal disparu correspondant.
-// Le score récolté est un peu inférieur au score « vivant » (dégâts du tir), d'où une tolérance.
+// reconcile associe chaque prélèvement du journal de chasse à une ligne du fil :
+// 1. l'animal disparu correspondant (le score récolté est un peu inférieur au score « vivant ») ;
+// 2. sinon une « Bête à terre » encore sans espèce ;
+// 3. sinon, pour un prélèvement récent, une nouvelle ligne (en multi la population ne bouge souvent pas).
 func (mo *Monitor) reconcile() bool {
 	changed := false
 	used := map[string]bool{}
 	for _, e := range mo.events {
-		if e.Kid != "" && e.Kid != "shot" {
+		if e.Kid != "" && e.Kid != "shot" && e.Kid != "down" {
 			used[e.Kid] = true
 		}
 	}
@@ -581,20 +584,103 @@ func (mo *Monitor) reconcile() bool {
 			if d < 0 {
 				d = -d
 			}
-			if e.Kid == "shot" {
-				d -= 30 * 1000 // on préfère un tir déjà détecté
-			}
 			if d < bestD {
 				best, bestD = i, d
 			}
 		}
-		if best >= 0 {
+		down := mo.findDown("down", kt)
+		switch {
+		case best >= 0:
 			mo.events[best].Type, mo.events[best].Kid = "harvest", k.ID
-			used[k.ID] = true
+			if down >= 0 { // la « Bête à terre » de cet animal n'a plus lieu d'être
+				mo.events = append(mo.events[:down], mo.events[down+1:]...)
+			}
+		case down >= 0:
+			fillFromKill(&mo.events[down], k, k.ID)
+		case time.Now().Unix()-k.T < 15*60:
+			res := mo.current
+			if k.Res != nil {
+				res = *k.Res
+			}
+			if mo.remoteActive() || res < 0 {
+				res = mo.current // invité : la partie se joue sur la réserve de l'hôte
+			}
+			if res < 0 {
+				continue
+			}
+			ev := Event{T: kt, Res: res}
+			fillFromKill(&ev, k, k.ID)
+			mo.insertEvent(ev)
+		default:
+			continue
+		}
+		used[k.ID] = true
+		changed = true
+	}
+	if mo.mergeGone() {
+		changed = true
+	}
+	return changed
+}
+
+// mergeGone : quand la population finit par montrer la disparition d'une bête déjà inscrite comme
+// abattue (depuis une « Bête à terre » ou un ami), on complète la ligne (niveau, sexe, poids)
+// et on retire le « Disparu » en double.
+func (mo *Monitor) mergeGone() bool {
+	changed := false
+	for i := 0; i < len(mo.events); i++ {
+		h := mo.events[i]
+		if h.Type != "harvest" || h.Lvl != 0 || h.Sp == "" {
+			continue
+		}
+		for j := range mo.events {
+			g := mo.events[j]
+			if g.Type != "gone" || g.Sp != h.Sp || g.Res != h.Res {
+				continue
+			}
+			if g.T < h.T-2*3600*1000 || g.T > h.T+2*3600*1000 {
+				continue
+			}
+			if h.Fur != "" && g.Fur != "" && !strings.EqualFold(h.Fur, g.Fur) {
+				continue
+			}
+			if g.TR > 0 && (h.TR > g.TR*1.02 || h.TR < g.TR*0.85) {
+				continue
+			}
+			mo.events[i].Lvl, mo.events[i].G, mo.events[i].W = g.Lvl, g.G, g.W
+			mo.events = append(mo.events[:j], mo.events[j+1:]...)
+			if j < i {
+				i--
+			}
 			changed = true
+			break
 		}
 	}
 	return changed
+}
+
+// findDown : la « Bête à terre » sans espèce la plus ancienne (marque kid) d'avant ce prélèvement.
+func (mo *Monitor) findDown(kid string, kt int64) int {
+	for i := range mo.events {
+		e := mo.events[i]
+		if e.Type == "down" && e.Kid == kid && e.T <= kt+2*60*1000 && kt-e.T < 3600*1000 {
+			return i
+		}
+	}
+	return -1
+}
+
+func fillFromKill(e *Event, k Kill, kid string) {
+	e.Type, e.Sp, e.TR, e.Fur, e.Kid = "harvest", k.Sp, k.Score, k.Fur, kid
+	e.Medal, e.R = medalOfTier(k.Tier), furRarity(k.Sp, k.Fur)
+}
+
+// insertEvent ajoute une ligne au fil en gardant l'ordre chronologique.
+func (mo *Monitor) insertEvent(ev Event) {
+	i := sort.Search(len(mo.events), func(i int) bool { return mo.events[i].T > ev.T })
+	mo.events = append(mo.events, Event{})
+	copy(mo.events[i+1:], mo.events[i:])
+	mo.events[i] = ev
 }
 
 var tiers = []string{"diamond", "gold", "silver", "bronze", "none"}
