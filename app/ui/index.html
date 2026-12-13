@@ -1438,6 +1438,7 @@ async function ack(id) { if (id) { await fetch("/api/session/ack?id=" + encodeUR
 async function checkPending() {
   const id = S.v && S.v.pending;
   if (!id || S.shownPending === id) return;
+  if (S.v.playing) return; // jamais pendant une partie : le résumé attendra la fermeture du jeu
   S.shownPending = id;
   await loadSessions();
   const s = ST.sess && ST.sess.list.find(x => x.id === id);

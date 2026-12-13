@@ -61,6 +61,8 @@ const (
 	gwlExStyl = ^uintptr(19)  // -20
 	gwlpProc  = ^uintptr(3)   // -4
 	wsExLayer = 0x00080000
+	wsExTrans = 0x00000020 // WS_EX_TRANSPARENT : la souris passe à travers
+	wsExNoAct = 0x08000000 // WS_EX_NOACTIVATE
 )
 
 type rect struct{ L, T, R, B int32 }
@@ -96,6 +98,8 @@ type winUI struct {
 	saved          rect
 	wasMax, compct bool
 	zoom           int
+	alpha          int  // opacité du mode compact (%)
+	through        bool // jeu au premier plan : la petite fenêtre laisse passer la souris
 	mo             *Monitor
 	hk             *hotkeyThread
 	notif          *notifier
@@ -253,14 +257,55 @@ func (u *winUI) compact(on, top bool, alpha, zoom int) {
 		z = ^uintptr(0) // HWND_TOPMOST
 	}
 	pSetWindowPos.Call(hwnd, z, 0, 0, 0, 0, 0x0001|0x0002|0x0010) // NOSIZE|NOMOVE|NOACTIVATE
-	// opacité
+	u.alpha = alpha
+	u.applyStyle()
+}
+
+// applyStyle : opacité du mode compact, et fenêtre « traversable » par la souris quand le jeu est
+// au premier plan (la souris va au jeu, la fenêtre ne peut pas prendre le focus). Hors du jeu
+// (Alt+Tab…), la petite fenêtre redevient cliquable.
+func (u *winUI) applyStyle() {
+	hwnd := u.hwnd
 	ex, _, _ := pGetWindowLongPtr.Call(hwnd, gwlExStyl)
-	if on && alpha >= 40 && alpha < 100 {
-		pSetWindowLongPtr.Call(hwnd, gwlExStyl, ex|wsExLayer)
-		pSetLayeredAttr.Call(hwnd, 0, uintptr(alpha*255/100), 2) // LWA_ALPHA
-	} else if ex&wsExLayer != 0 {
-		pSetWindowLongPtr.Call(hwnd, gwlExStyl, ex&^wsExLayer)
+	want := ex &^ (wsExLayer | wsExTrans | wsExNoAct)
+	translucent := u.alpha >= 40 && u.alpha < 100
+	layered := u.compct && (translucent || u.through)
+	if layered {
+		want |= wsExLayer
 	}
+	if u.compct && u.through {
+		want |= wsExTrans | wsExNoAct
+	}
+	if want != ex {
+		pSetWindowLongPtr.Call(hwnd, gwlExStyl, want)
+	}
+	if layered {
+		a := uintptr(255)
+		if translucent {
+			a = uintptr(u.alpha * 255 / 100)
+		}
+		pSetLayeredAttr.Call(hwnd, 0, a, 2) // LWA_ALPHA
+	}
+}
+
+// gameForeground : la fenêtre active appartient-elle au jeu ? (PID du jeu gardé quelques secondes)
+var fgGame struct {
+	pid uint32
+	at  time.Time
+}
+
+func gameForeground() bool {
+	fg, _, _ := pGetForegroundWindow.Call()
+	if fg == 0 {
+		return false
+	}
+	var pid uint32
+	pGetWindowThreadProcessId.Call(fg, uintptr(unsafe.Pointer(&pid)))
+	if time.Since(fgGame.at) > 5*time.Second {
+		_, fgGame.pid, _ = gameProc()
+		fgGame.at = time.Now()
+	}
+	return pid != 0 && pid == fgGame.pid
 }
 
 // compactOrigin : position de la petite fenêtre. Celle mémorisée si elle est encore sur un écran,
@@ -403,6 +448,16 @@ func main() {
 		})
 	}
 	w.Bind("cotwCompact", func(on, top bool, alpha, zoom int) { u.compact(on, top, alpha, zoom) })
+	go func() { // suit le jeu au premier plan pour rendre la petite fenêtre traversable
+		last := false
+		for range time.Tick(300 * time.Millisecond) {
+			in := gameForeground()
+			if in != last {
+				last = in
+				w.Dispatch(func() { u.through = in; u.applyStyle() })
+			}
+		}
+	}()
 	w.Bind("cotwHotkey", func(on bool, mods, key int) bool {
 		if !on || hotkeyProblem(mods, key) != "" {
 			u.hk.set(false, 0, 0)

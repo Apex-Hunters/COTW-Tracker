@@ -60,7 +60,13 @@ Ce qu'il affiche
     jeu à l'autre (Compact → Notifications → Les deux → Aucun), même en jeu. Une bulle
     indique l'affichage choisi. Les combinaisons dangereuses
     (Alt+F4…) ou qui servent à AltGr (@ # € …) sont refusées.
-  · multijoueur : voir « Jouer à plusieurs » plus bas.
+  · multijoueur : voir « Mode compact et jeu
+-------------------
+Quand le jeu est au premier plan, la souris passe à travers la petite fenêtre (elle ne
+gêne jamais la partie). Pour la déplacer ou régler son opacité : Alt+Tab, elle redevient
+cliquable.
+
+Jouer à plusieurs » plus bas.
   Pour voir le mode compact et les bulles par-dessus le jeu, mets le jeu en
   « fenêtré plein écran ».
 - « Tableau de chasse » : tous tes prélèvements, avec import / export.

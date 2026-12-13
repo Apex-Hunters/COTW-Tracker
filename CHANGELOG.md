@@ -1,5 +1,15 @@
 # Journal des modifications / Changelog
 
+## v1.7.3 — 2026-12-13
+
+### 🇫🇷 Français
+- **Mode compact : la souris passe à travers la petite fenêtre quand le jeu est au premier plan**, comme pour les bulles. Elle ne peut plus récupérer la souris ni le focus en pleine partie. Pour la déplacer ou changer son opacité, quitte le jeu un instant (Alt+Tab) : elle redevient cliquable.
+- Le résumé de session ne s'ouvre plus jamais pendant que le jeu tourne (il attend la fermeture du jeu).
+
+### 🇬🇧 English
+- **Compact mode: the mouse goes through the small window while the game is in front**, like for bubbles. It can no longer grab the mouse or the focus mid-game. To move it or change its opacity, leave the game for a moment (Alt+Tab): it becomes clickable again.
+- The session summary never opens while the game is running (it waits for the game to close).
+
 ## v1.7.2 — 2026-12-13
 
 ### 🇫🇷 Français
