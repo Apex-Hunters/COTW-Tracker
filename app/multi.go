@@ -6,6 +6,8 @@ package main
 // L'hôte active « Je suis l'hôte » : son tracker envoie sa sauvegarde de population (lecture seule,
 // protégée par un code). L'invité colle le code : son tracker suit alors la population de l'hôte.
 // Les prélèvements, tirs, statistiques et sessions de chacun restent lus dans ses propres sauvegardes.
+// La connexion passe par Radmin VPN (réseau virtuel gratuit, adresses 26.x.x.x) : rien à ouvrir sur la box,
+// et le partage ne répond qu'aux PC du réseau Radmin.
 
 import (
 	"crypto/rand"
@@ -30,13 +32,12 @@ const (
 
 type mpState struct {
 	// hôte
-	srv      *http.Server
-	srvErr   string
-	peers    map[string]int64 // adresse de l'invité -> dernier passage (ms)
-	publicIP string
-	popRaw   []byte // dernière sauvegarde de population lue (réserve actuelle)
-	popRes   int
-	popMod   int64
+	srv    *http.Server
+	srvErr string
+	peers  map[string]int64 // adresse de l'invité -> dernier passage (ms)
+	popRaw []byte           // dernière sauvegarde de population lue (réserve actuelle)
+	popRes int
+	popMod int64
 	// invité
 	state   string // off / connecting / ok / nores / badcode / unreachable / badformat
 	lastOK  int64
@@ -110,9 +111,6 @@ func (mo *Monitor) applyMp() {
 		mux.HandleFunc("/cotw/pop", mo.servePop)
 		mo.mp.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 60 * time.Second}
 		go mo.mp.srv.Serve(ln)
-		if mo.mp.publicIP == "" {
-			go mo.fetchPublicIP()
-		}
 	}
 	if !host && mo.mp.srv != nil {
 		mo.mp.srv.Close()
@@ -128,6 +126,10 @@ func (mo *Monitor) applyMp() {
 
 func (mo *Monitor) servePop(w http.ResponseWriter, r *http.Request) {
 	defer catchPanic("partage")
+	if !allowedPeer(r.RemoteAddr) {
+		http.Error(w, "radmin", http.StatusForbidden)
+		return
+	}
 	if r.Method != http.MethodGet {
 		http.Error(w, "", http.StatusMethodNotAllowed)
 		return
@@ -186,37 +188,33 @@ func (mo *Monitor) livePeers() []string {
 	return out
 }
 
-func (mo *Monitor) fetchPublicIP() {
-	c := &http.Client{Timeout: 6 * time.Second}
-	resp, err := c.Get("https://api.ipify.org")
-	if err != nil {
-		return
-	}
-	defer resp.Body.Close()
-	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64))
-	ip := net.ParseIP(strings.TrimSpace(string(b)))
-	if ip == nil || ip.To4() == nil {
-		return
-	}
-	mo.safe("ip", func() { mo.mp.publicIP = ip.String() })
-}
-
-// localIPs : adresses IPv4 de ce PC (réseau local, VPN type Radmin / ZeroTier…).
-func localIPs() []string {
-	var out []string
+// radminIP : adresse de ce PC sur Radmin VPN (toujours en 26.x.x.x), ou "" si Radmin n'est pas lancé.
+func radminIP() string {
 	ifs, _ := net.Interfaces()
 	for _, it := range ifs {
-		if it.Flags&net.FlagUp == 0 || it.Flags&net.FlagLoopback != 0 {
+		if it.Flags&net.FlagUp == 0 {
 			continue
 		}
 		addrs, _ := it.Addrs()
 		for _, a := range addrs {
-			if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil && !n.IP.IsLinkLocalUnicast() {
-				out = append(out, n.IP.String())
+			if n, ok := a.(*net.IPNet); ok && isRadmin(n.IP) {
+				return n.IP.String()
 			}
 		}
 	}
-	return out
+	return ""
+}
+
+func isRadmin(ip net.IP) bool {
+	v4 := ip.To4()
+	return v4 != nil && v4[0] == 26
+}
+
+// allowedPeer : seuls les PC du réseau Radmin (et ce PC) peuvent lire la population.
+func allowedPeer(remote string) bool {
+	h, _, _ := net.SplitHostPort(remote)
+	ip := net.ParseIP(h)
+	return ip != nil && (ip.IsLoopback() || isRadmin(ip))
 }
 
 // ---------- côté invité ----------
@@ -369,24 +367,15 @@ func (mo *Monitor) mpView() MpView {
 	return v
 }
 
-type mpCode struct {
-	Kind string `json:"kind"` // public / local
-	Code string `json:"code"`
-}
-
 func (mo *Monitor) mpInfo() map[string]interface{} {
-	var codes []mpCode
-	if mo.settings.MpKey != "" {
-		if mo.mp.publicIP != "" {
-			codes = append(codes, mpCode{"public", fmt.Sprintf("%s:%d/%s", mo.mp.publicIP, mpPort, mo.settings.MpKey)})
-		}
-		for _, ip := range localIPs() {
-			codes = append(codes, mpCode{"local", fmt.Sprintf("%s:%d/%s", ip, mpPort, mo.settings.MpKey)})
-		}
+	rip := radminIP()
+	code := ""
+	if rip != "" && mo.settings.MpKey != "" {
+		code = rip + "/" + mo.settings.MpKey
 	}
 	v := mo.mpView()
 	out := map[string]interface{}{
-		"mode": v.Mode, "state": v.State, "peers": mo.livePeers(), "codes": codes, "port": mpPort,
+		"mode": v.Mode, "state": v.State, "peers": mo.livePeers(), "code": code, "radmin": rip,
 		"join": mo.settings.MpJoin, "err": mo.mp.srvErr, "hostVer": mo.mp.hostVer,
 	}
 	if v.Mode == "guest" && mo.remoteActive() {

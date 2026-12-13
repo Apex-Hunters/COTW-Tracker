@@ -71,17 +71,18 @@ Ce qu'il affiche
 Jouer à plusieurs
 -----------------
 En multi, seul le jeu de l'hôte enregistre les animaux de la réserve : sans partage, le
-fil d'un invité ne bouge pas.
-- L'hôte : ⚙ Paramètres → Multijoueur → « Je suis l'hôte », puis « Copier » un code et
-  l'envoyer à ses amis. Par Internet, il faut ouvrir le port TCP 47812 sur la box
-  (redirection vers le PC de l'hôte). Le plus simple : jouer sur un même réseau virtuel
-  (Radmin VPN, ZeroTier…) et donner le code « Réseau / VPN » de ce réseau. Si Windows
-  demande d'autoriser le tracker sur le réseau, accepter.
-- L'invité : ⚙ Paramètres → Multijoueur → « Je suis invité », coller le code, « Se
-  connecter ». La réserve, la population et le fil viennent alors de l'hôte ; les
-  prélèvements, tirs, statistiques et sessions restent ceux de l'invité.
-- Le partage ne fait que lire la population. Sans connexion à l'hôte, le tracker revient
-  tout seul aux sauvegardes de l'invité.
+fil d'un invité ne bouge pas. Le partage passe par Radmin VPN (gratuit).
+1. Tout le monde installe et lance Radmin VPN. L'hôte crée un réseau (Réseau → Créer un
+   réseau), les amis le rejoignent avec son nom et son mot de passe.
+2. L'hôte : ⚙ Paramètres → onglet 🌐 Multijoueur → « Je suis l'hôte », « Copier » le code
+   (ex. 26.11.22.33/ABC123) et l'envoyer à ses amis.
+3. L'invité : même onglet → « Je suis invité », coller le code : la connexion part seule.
+La première fois, si Windows demande d'autoriser le tracker sur le réseau, accepter en
+cochant aussi « Réseaux publics » (Windows range Radmin parmi les réseaux publics).
+Chez l'invité, la réserve, la population et le fil viennent de l'hôte ; ses prélèvements,
+tirs, statistiques et sessions restent les siens. Seuls les PC du réseau Radmin peuvent
+lire la population de l'hôte. Sans connexion, le tracker revient tout seul aux sauvegardes
+de l'invité.
 
 Bon à savoir
 ------------

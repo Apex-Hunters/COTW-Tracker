@@ -195,6 +195,14 @@ body.compact .feed{padding:2px 4px}
 .seg2 button.on{background:var(--accent);color:var(--on-accent)}
 .note{color:var(--dim);font-size:12px;margin-top:6px}
 [hidden]{display:none !important}
+.stabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--line);overflow-x:auto}
+.stabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:10px 12px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.stabs button:hover{color:inherit}.stabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.setdlg .db{min-height:420px}
+.spane .opt:last-child{border-bottom:0;margin-bottom:0}
+.mpcode.big code,.mpcode.big .mpin{font-size:16px;padding:9px 12px;letter-spacing:.5px}
+.mpwarn{margin-top:12px;border:1px solid #6b5520;background:#2a2410;border-radius:6px;padding:10px 12px;font-size:13px}
+.mpwarn ol{margin:6px 0 10px 18px;padding:0}.mpwarn li{margin:3px 0}
 .mpcode{display:flex;align-items:center;gap:8px;margin-top:6px}
 .mpcode code{flex:1;background:#14171a;border:1px solid var(--line);border-radius:4px;padding:6px 9px;font-size:13px;user-select:all;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mpcode small{color:var(--dim);width:92px;flex:0 0 auto}
@@ -324,17 +332,20 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
   </div>
 </div>
 <div class="modal" id="setModal" hidden>
-  <div class="dlg" style="width:560px">
+  <div class="dlg setdlg" style="width:600px">
     <div class="dh"><h3>⚙ <span data-t="settings"></span></h3><button class="x" data-close>✕</button></div>
+    <div class="stabs" id="setTabs"><button data-p="gen" data-t="stGen"></button><button data-p="game" data-t="stGame"></button><button data-p="start" data-t="stStart"></button><button data-p="mp">🌐 <span data-t="mpT"></span></button><button data-p="about"><span data-t="about"></span><i class="dot-upd" id="aboutTabDot" hidden></i></button></div>
     <div class="db">
+      <div class="spane" data-p="gen">
       <div class="opt"><b data-t="language"></b><div class="seg2" id="langSeg"><button data-l="fr">Français</button><button data-l="en">English</button></div>
         <div class="note" data-t="langNote"></div></div>
       <div class="opt"><b data-t="theme"></b><div class="themes" id="themeList"></div></div>
-      <div class="opt"><b data-t="sumOpt"></b><div class="choices" id="sumChoices"></div></div>
       <div class="opt"><b data-t="units"></b>
         <div class="setrow"><span data-t="weightL"></span><div class="seg2" id="segWeight"><button data-v="kg">kg</button><button data-v="lb">lb</button></div></div>
         <div class="setrow"><span data-t="distL"></span><div class="seg2" id="segDist"><button data-v="m" data-t="meters"></button><button data-v="yd" data-t="yards"></button></div></div></div>
       <div class="opt"><b data-t="clockFmt"></b><div class="seg2" id="segClock"><button data-v="24">24 h · 20:30</button><button data-v="12">12 h · 8:30 PM</button></div></div>
+      </div>
+      <div class="spane" data-p="game">
       <div class="opt"><b data-t="ovlT"></b>
         <div class="seg2" id="segOverlay"><button data-v="compact" data-t="ovl_compact"></button><button data-v="notif" data-t="ovl_notif"></button><button data-v="both" data-t="ovl_both"></button><button data-v="none" data-t="ovl_none"></button></div>
         <div class="note" data-t="ovlNote"></div></div>
@@ -343,34 +354,44 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
         <div class="setrow"><span><span data-t="opacity"></span> <b id="vAlpha"></b></span><input type="range" id="cAlpha" min="40" max="100" step="5"></div>
         <div class="setrow"><span><span data-t="textSize"></span> <b id="vZoom"></b></span><input type="range" id="cZoom" min="80" max="150" step="10"></div>
         <div class="note" data-t="compactNote"></div></div>
-      <div class="opt" id="optStart"><b data-t="startup"></b>
-        <label class="setrow chk"><span data-t="autostart"></span><input type="checkbox" id="cAuto"></label>
-        <label class="setrow chk" id="rowOpen"><span data-t="openOnGame"></span><input type="checkbox" id="cOpen"></label>
-        <div class="note" data-t="autostartNote"></div></div>
       <div class="opt" id="optHotkey"><b data-t="hotkeyT"></b>
         <label class="setrow chk"><span data-t="hotkeyOn"></span><input type="checkbox" id="cHot"></label>
         <div class="setrow" id="rowHot"><span class="kbd" id="hotCombo"></span><button class="btn" id="hotEdit" style="flex:0 0 auto" data-t="change"></button></div>
         <div class="note" id="hotMsg"></div>
         <div class="note" data-t="hotkeyNote"></div></div>
-      <div class="opt" id="optMp"><b>🌐 <span data-t="mpT"></span></b>
+      </div>
+      <div class="spane" data-p="start">
+      <div class="opt" id="optStart"><b data-t="startup"></b>
+        <label class="setrow chk"><span data-t="autostart"></span><input type="checkbox" id="cAuto"></label>
+        <label class="setrow chk" id="rowOpen"><span data-t="openOnGame"></span><input type="checkbox" id="cOpen"></label>
+        <div class="note" data-t="autostartNote"></div></div>
+      <div class="opt"><b data-t="sumOpt"></b><div class="choices" id="sumChoices"></div></div>
+      </div>
+      <div class="spane" data-p="mp">
+      <div class="opt" id="optMp">
         <div class="seg2" id="segMp"><button data-v="off" data-t="mpOff"></button><button data-v="host" data-t="mpHost"></button><button data-v="guest" data-t="mpGuest"></button></div>
+        <div class="note" data-t="mpNote"></div>
+        <div class="mpwarn" id="mpNoRadmin" hidden><b data-t="mpNoRadT"></b><ol><li data-t="mpStep1"></li><li data-t="mpStep2"></li><li data-t="mpStep3"></li></ol>
+          <button class="btn" id="mpGetRadmin" style="flex:0 0 auto" data-t="mpGetRadmin"></button></div>
         <div id="mpHostBox" hidden>
           <div class="note" data-t="mpHostIntro"></div>
-          <div id="mpCodes"></div>
+          <div class="mpcode big"><code id="mpCode"></code><button class="btn pri" id="mpCopy" style="flex:0 0 auto" data-t="copy"></button></div>
           <div class="mpst" id="mpHostSt"></div>
           <div class="setrow" style="justify-content:flex-start"><button class="btn" id="mpNewKey" style="flex:0 0 auto" data-t="mpNewKey"></button></div>
           <div class="note" data-t="mpHostNote"></div></div>
         <div id="mpGuestBox" hidden>
           <div class="note" data-t="mpGuestIntro"></div>
-          <div class="mpcode"><input class="mpin" id="mpJoin" spellcheck="false" placeholder="26.12.34.56:47812/ABC123"><button class="btn pri" id="mpJoinBtn" style="flex:0 0 auto" data-t="mpConnect"></button></div>
+          <div class="mpcode big"><input class="mpin" id="mpJoin" spellcheck="false" placeholder="26.12.34.56/ABC123"><button class="btn pri" id="mpJoinBtn" style="flex:0 0 auto" data-t="mpConnect"></button></div>
           <div class="mpst" id="mpGuestSt"></div>
-          <div class="note" data-t="mpGuestNote"></div></div>
-        <div class="note" data-t="mpNote"></div></div>
+          <div class="note" data-t="mpGuestNote"></div></div></div>
+      </div>
+      <div class="spane" data-p="about">
       <div class="opt" id="optAbout"><b><span data-t="about"></span><i class="dot-upd" id="aboutDot" hidden></i></b>
         <div class="about"><div><div class="aname">COTW Tracker <span id="aVer"></span></div><div class="note" id="aCred"></div></div></div>
         <div class="setrow"><span id="updLine" class="note" style="margin:0"></span><span style="display:flex;gap:6px"><button class="btn pri" id="updInstall" style="flex:0 0 auto" data-t="installUpd" hidden></button><button class="btn" id="updCheck" style="flex:0 0 auto" data-t="checkUpd"></button></span></div>
         <label class="setrow chk"><span data-t="autoUpd"></span><input type="checkbox" id="cUpd"></label>
         <div class="setrow" style="justify-content:flex-start;gap:8px"><button class="btn" id="openRel" style="flex:0 0 auto" data-t="changelog"></button><button class="btn" id="openRepo" style="flex:0 0 auto" data-t="projectPage"></button></div></div>
+      </div>
     </div>
     <div class="df"><button class="btn pri" data-close data-t="close"></button></div>
   </div>
@@ -503,21 +524,26 @@ const K = {
   noKillSess: ["Aucun prélèvement pendant cette session.", "No harvests during this session."], partial: ["début estimé (tracker lancé après le jeu)", "estimated start (tracker started after the game)"],
   askText: [(d, n) => `Tu as chassé <b>${d}</b> et fait <b>${n}</b>. Veux-tu voir le résumé ?`, (d, n) => `You hunted for <b>${d}</b> and got <b>${n}</b>. Do you want to see the summary?`],
   copied: ["Image copiée : colle-la dans Discord, WhatsApp…", "Image copied: paste it into Discord, WhatsApp…"], copyFail: ["Copie impossible ici, utilise « Enregistrer l'image »", "Copy not available here, use “Save image”"],
+  stGen: ["Général", "General"], stGame: ["En jeu", "In game"], stStart: ["Démarrage", "Startup"],
   mpT: ["Multijoueur", "Multiplayer"], mpOff: ["Désactivé", "Off"], mpHost: ["Je suis l'hôte", "I'm the host"], mpGuest: ["Je suis invité", "I'm a guest"],
-  mpNote: ["En multi, seul le jeu de l'hôte enregistre les animaux de la réserve. Sans partage, le tracker d'un invité ne voit donc pas la population bouger.", "In multiplayer, only the host's game saves the reserve's animals. Without sharing, a guest's tracker can't see the population change."],
-  mpHostIntro: ["Donne un de ces codes à tes amis (bouton Copier) :", "Give one of these codes to your friends (Copy button):"],
-  mpPublic: ["Par Internet", "Over the Internet"], mpLocal: ["Réseau / VPN", "Network / VPN"], copy: ["Copier", "Copy"], codeCopied: ["Code copié", "Code copied"],
+  mpNote: ["En multi, seul le jeu de l'hôte enregistre les animaux. L'hôte partage donc sa population avec le tracker des invités, par Radmin VPN.", "In multiplayer, only the host's game saves the animals. So the host shares their population with the guests' trackers, through Radmin VPN."],
+  mpNoRadT: ["Radmin VPN n'est pas lancé sur ce PC", "Radmin VPN isn't running on this PC"],
+  mpStep1: ["Installe Radmin VPN (gratuit) et lance-le.", "Install Radmin VPN (free) and start it."],
+  mpStep2: ["L'hôte crée un réseau (Réseau → Créer un réseau), les amis le rejoignent avec son nom et son mot de passe.", "The host creates a network (Network → Create network), friends join it with its name and password."],
+  mpStep3: ["Revenez ici : l'hôte copie son code, l'invité le colle.", "Come back here: the host copies their code, the guest pastes it."],
+  mpGetRadmin: ["Télécharger Radmin VPN", "Download Radmin VPN"],
+  mpHostIntro: ["Ton code, à envoyer à tes amis :", "Your code, to send to your friends:"], copy: ["Copier", "Copy"], codeCopied: ["Code copié", "Code copied"],
   mpNewKey: ["Nouveau code", "New code"],
-  mpHostNote: ["Par Internet : ouvre le port TCP 47812 sur ta box (redirection vers ce PC). Le plus simple : jouez sur un même réseau virtuel (Radmin VPN, ZeroTier…) et donnez le code de ce réseau. Si Windows demande d'autoriser le tracker sur le réseau, accepte. Tes amis ne peuvent que lire la population, rien d'autre.", "Over the Internet: open TCP port 47812 on your router (forward it to this PC). Easiest: play on the same virtual network (Radmin VPN, ZeroTier…) and give that network's code. If Windows asks to allow the tracker on the network, accept. Your friends can only read the population, nothing else."],
+  mpHostNote: ["Seuls les PC de ton réseau Radmin peuvent lire ta population, et rien d'autre. Si Windows demande d'autoriser le tracker sur le réseau, accepte en cochant aussi « Réseaux publics » (Radmin est vu comme un réseau public).", "Only PCs on your Radmin network can read your population, and nothing else. If Windows asks to allow the tracker on the network, accept and also tick \"Public networks\" (Radmin counts as a public network)."],
   mpPeers: [n => n ? `${n} invité${n > 1 ? "s" : ""} connecté${n > 1 ? "s" : ""}` : "Partage actif · aucun invité connecté pour l'instant", n => n ? `${n} guest${n > 1 ? "s" : ""} connected` : "Sharing on · no guest connected yet"],
   mpPortErr: ["Le port 47812 est déjà utilisé sur ce PC : partage impossible.", "Port 47812 is already in use on this PC: sharing unavailable."],
-  mpGuestIntro: ["Colle le code donné par l'hôte :", "Paste the code given by the host:"], mpConnect: ["Se connecter", "Connect"],
+  mpGuestIntro: ["Colle le code de l'hôte :", "Paste the host's code:"], mpConnect: ["Se connecter", "Connect"],
   mpGuestNote: ["Pendant la partie, la réserve, la population et le fil viennent de l'hôte. Tes prélèvements, tirs, statistiques et sessions restent les tiens. Si l'hôte n'est plus joignable, le tracker revient à tes sauvegardes.", "During the game, the reserve, population and feed come from the host. Your harvests, shots, statistics and sessions stay yours. If the host can't be reached, the tracker goes back to your own saves."],
   mpSt_connecting: ["Connexion à l'hôte…", "Connecting to the host…"], mpSt_ok: [r => `Connecté · population de l'hôte${r ? " (" + r + ")" : ""}`, r => `Connected · host's population${r ? " (" + r + ")" : ""}`],
   mpSt_nores: ["Connecté · l'hôte n'est pas encore dans une réserve", "Connected · the host isn't in a reserve yet"],
   mpSt_badcode: ["Code refusé : demande le code actuel à l'hôte", "Code refused: ask the host for the current code"],
-  mpSt_unreachable: ["Hôte injoignable (tracker de l'hôte fermé, partage désactivé ou port fermé)", "Host unreachable (host's tracker closed, sharing off or port closed)"],
-  mpSt_badformat: ["Code incomplet : il doit ressembler à 26.12.34.56:47812/ABC123", "Incomplete code: it should look like 26.12.34.56:47812/ABC123"],
+  mpSt_unreachable: ["Hôte injoignable : vérifie que vous êtes sur le même réseau Radmin et que son tracker est ouvert en mode hôte", "Host unreachable: check you're on the same Radmin network and their tracker is open in host mode"],
+  mpSt_badformat: ["Code incomplet : il doit ressembler à 26.12.34.56/ABC123", "Incomplete code: it should look like 26.12.34.56/ABC123"],
   mpLineGuest: ["🌐 Population de l'hôte", "🌐 Host's population"], mpLineLost: ["🌐 Hôte injoignable · population locale", "🌐 Host unreachable · local population"],
   mpLineHost: [n => `🌐 Partage actif · ${n} invité${n > 1 ? "s" : ""}`, n => `🌐 Sharing · ${n} guest${n > 1 ? "s" : ""}`],
   savedTo: [p => `Image enregistrée : ${p}`, p => `Image saved: ${p}`], reservesL: ["Réserve", "Reserve"], playingSince: [d => `Session en cours depuis ${d}`, d => `Session in progress for ${d}`],
@@ -682,10 +708,12 @@ async function mpCall(body) {
 function renderMp() {
   if (!MP) return;
   $("segMp").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === MP.mode); b.onclick = () => mpCall({mode: b.dataset.v}); });
-  $("mpHostBox").hidden = MP.mode !== "host"; $("mpGuestBox").hidden = MP.mode !== "guest";
+  const noRad = MP.mode !== "off" && !MP.radmin;
+  $("mpNoRadmin").hidden = !noRad; $("mpGetRadmin").onclick = () => fetch("/api/open?what=radmin", {method: "POST"});
+  $("mpHostBox").hidden = MP.mode !== "host" || noRad; $("mpGuestBox").hidden = MP.mode !== "guest" || noRad;
   if (MP.mode === "host") {
-    $("mpCodes").innerHTML = (MP.codes || []).map(c => `<div class="mpcode"><small>${t(c.kind === "public" ? "mpPublic" : "mpLocal")}</small><code>${esc(c.code)}</code><button class="btn" style="flex:0 0 auto" data-c="${esc(c.code)}">${t("copy")}</button></div>`).join("");
-    $("mpCodes").querySelectorAll("button").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.c); toast(t("codeCopied")); } catch (e) {} });
+    $("mpCode").textContent = MP.code || "";
+    $("mpCopy").onclick = async () => { try { await navigator.clipboard.writeText(MP.code); toast(t("codeCopied")); } catch (e) {} };
     const n = (MP.peers || []).length;
     $("mpHostSt").innerHTML = MP.err === "port" ? `<span class="dot err"></span>${t("mpPortErr")}` : `<span class="dot ${n ? "on" : "warn"}"></span>${t("mpPeers", n)}`;
     $("mpNewKey").onclick = () => mpCall({newKey: true});
@@ -694,6 +722,7 @@ function renderMp() {
     if (document.activeElement !== $("mpJoin")) $("mpJoin").value = MP.join || "";
     const join = () => mpCall({join: $("mpJoin").value});
     $("mpJoinBtn").onclick = join; $("mpJoin").onkeydown = e => { if (e.key === "Enter") join(); };
+    $("mpJoin").onpaste = () => setTimeout(join, 0);
     const r = MP.res != null && S.v ? (S.v.reserves.find(x => x.idx === MP.res) || {}) : {};
     const cls = {ok: "on", nores: "on", connecting: "warn"}[MP.state] || "err";
     $("mpGuestSt").innerHTML = `<span class="dot ${cls}"></span>${esc(t("mpSt_" + (MP.state || "connecting"), r.key ? resN(r.key, r.name) : ""))}`;
@@ -924,7 +953,14 @@ async function changeSetting(o) {
   if (!$("statsView").hidden) renderStats();
   if (document.body.classList.contains("compact")) winCompact(true);
 }
-$("setBtn").onclick = () => { renderSettings(); $("setModal").hidden = false; };
+let SET_TAB = "gen";
+try { SET_TAB = localStorage.getItem("setTab") || "gen"; } catch (e) {}
+function showSetTab(p) {
+  SET_TAB = p; try { localStorage.setItem("setTab", p); } catch (e) {}
+  $("setTabs").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.p === p); b.onclick = () => showSetTab(b.dataset.p); });
+  document.querySelectorAll("#setModal .spane").forEach(d => d.hidden = d.dataset.p !== p);
+}
+$("setBtn").onclick = () => { renderSettings(); showSetTab(SET_TAB); $("setModal").hidden = false; };
 
 /* ---------- mode compact ---------- */
 function winCompact(on) {
@@ -1490,6 +1526,7 @@ function markUpdate() {
   const on = !!(U.info && U.info.available);
   $("setBtn").classList.toggle("upd", on);
   if ($("aboutDot")) $("aboutDot").hidden = !on;
+  if ($("aboutTabDot")) $("aboutTabDot").hidden = !on;
   if ($("updInstall")) $("updInstall").hidden = !on;
   if ($("updLine")) $("updLine").classList.toggle("ok", on);
 }

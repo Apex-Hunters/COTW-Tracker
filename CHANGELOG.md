@@ -1,5 +1,19 @@
 # Journal des modifications / Changelog
 
+## v1.5.0 — 2026-12-13
+
+### 🇫🇷 Français
+- **Paramètres en onglets** : Général (langue, thème, unités, heure), En jeu (affichage en jeu, mode compact, raccourci), Démarrage (lancer avec Windows, résumé de session), 🌐 Multijoueur et À propos. Les Paramètres se rouvrent sur le dernier onglet utilisé.
+- **Multijoueur plus simple, avec Radmin VPN** : l'hôte n'a plus qu'un code à copier (son adresse Radmin + un code, ex. `26.11.22.33/ABC123`) ; l'invité le colle et la connexion part toute seule. Plus rien à ouvrir sur la box.
+- Si Radmin VPN n'est pas lancé, l'onglet Multijoueur explique quoi faire en 3 étapes, avec un lien de téléchargement.
+- **Plus sûr** : seuls les PC du réseau Radmin peuvent lire la population de l'hôte.
+
+### 🇬🇧 English
+- **Tabbed settings**: General (language, theme, units, clock), In game (in-game display, compact mode, shortcut), Startup (start with Windows, session summary), 🌐 Multiplayer and About. Settings reopen on the last tab used.
+- **Simpler multiplayer, with Radmin VPN**: the host only has one code to copy (their Radmin address + a code, e.g. `26.11.22.33/ABC123`); the guest pastes it and connects right away. Nothing to open on the router any more.
+- If Radmin VPN isn't running, the Multiplayer tab explains what to do in 3 steps, with a download link.
+- **Safer**: only PCs on the Radmin network can read the host's population.
+
 ## v1.4.0 — 2026-12-13
 
 ### 🇫🇷 Français
