@@ -36,6 +36,7 @@ type Settings struct {
 	MpMode        string `json:"mpMode"` // multijoueur : off / host / guest
 	MpKey         string `json:"mpKey"`  // code de partage (hôte)
 	MpJoin        string `json:"mpJoin"` // code de l'hôte (invité)
+	MpName        string `json:"mpName"` // nom affiché aux amis (vide = pseudo Steam)
 }
 
 // Réglages modifiables depuis l'interface.
@@ -214,6 +215,7 @@ type Session struct {
 	Weapons  []SessWeapon `json:"weapons"`
 	Far      float64      `json:"far"`
 	FarW     string       `json:"farW"`
+	Party    []Player     `json:"party,omitempty"` // partie entre amis : soi + les autres joueurs
 }
 
 const (
@@ -289,7 +291,8 @@ func (mo *Monitor) finishSession(end int64) {
 	}
 	s.End = end
 	mo.fillSession(s)
-	if s.End-s.Start < sessMinDur && len(s.Kills) == 0 {
+	s.Party = mo.sessionParty(s)
+	if s.End-s.Start < sessMinDur && len(s.Kills) == 0 && len(s.Party) == 0 {
 		mo.bump()
 		return
 	}

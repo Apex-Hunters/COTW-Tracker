@@ -158,6 +158,14 @@ body.compact .feed{padding:2px 4px}
 .hb .bar{height:14px;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
 .hb .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .hb:hover .bar{filter:brightness(1.2)}
+.pm{margin-bottom:16px}.pm h5{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.pr{display:grid;grid-template-columns:130px 1fr 150px;align-items:center;gap:10px;padding:3px 0}
+.pr .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.pr .n em,.partyleg em{font-style:normal;color:var(--muted);font-weight:400;font-size:11px}
+.pr .track{height:16px}.pr .bar{display:block;height:16px;border-radius:0 4px 4px 0;min-width:2px}
+.pr .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr .v small{color:var(--muted);font-weight:400}
+.partyleg{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;font-size:13px}.partyleg span{display:flex;align-items:center;gap:6px}.partyleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.partylnk{cursor:pointer;text-decoration:underline;color:inherit}
+.ev .who{color:#ffab4a;font-weight:700}
 .nodata{color:var(--dim);padding:20px;text-align:center}
 .stable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .stable th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-weight:700}
@@ -371,6 +379,7 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
       <div class="opt" id="optMp">
         <div class="seg2" id="segMp"><button data-v="off" data-t="mpOff"></button><button data-v="host" data-t="mpHost"></button><button data-v="guest" data-t="mpGuest"></button></div>
         <div class="note" data-t="mpNote"></div>
+        <div class="setrow" id="mpNameRow" hidden><span data-t="mpName"></span><input class="mpin" id="mpName" maxlength="40" spellcheck="false" style="flex:0 0 220px"></div>
         <div class="mpwarn" id="mpNoRadmin" hidden><b data-t="mpNoRadT"></b><ol><li data-t="mpStep1"></li><li data-t="mpStep2"></li><li data-t="mpStep3"></li></ol>
           <button class="btn" id="mpGetRadmin" style="flex:0 0 auto" data-t="mpGetRadmin"></button></div>
         <div id="mpHostBox" hidden>
@@ -417,6 +426,13 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
     <div class="dh"><h3 data-t="sessSummary"></h3><button class="x" data-close>✕</button></div>
     <div class="db" id="sumBody"></div>
     <div class="df"><button class="btn" id="sumCopy">📋 <span data-t="copyImg"></span></button><button class="btn" id="sumSave">💾 <span data-t="saveImg"></span></button><button class="btn pri" data-close data-t="close"></button></div>
+  </div>
+</div>
+<div class="modal" id="partyModal" hidden>
+  <div class="dlg" style="width:640px">
+    <div class="dh"><h3>👥 <span data-t="partyT"></span></h3><button class="x" data-close>✕</button></div>
+    <div class="db" id="partyBody"></div>
+    <div class="df"><button class="btn pri" data-close data-t="close"></button></div>
   </div>
 </div>
 <div class="tip" id="tip"></div>
@@ -483,7 +499,8 @@ const K = {
   autostartNote: ["Le tracker démarre caché près de l'horloge (icône dans la zone de notification). Fermer la fenêtre (✕) le renvoie là-bas ; clic droit sur l'icône → Quitter pour l'arrêter.", "The tracker starts hidden next to the clock (notification area icon). Closing the window (✕) sends it back there; right-click the icon → Quit to stop it."],
   weightIn: [u => `poids en ${u}`, u => `weight in ${u}`],
   copyImg: ["Copier l'image", "Copy image"], saveImg: ["Enregistrer l'image", "Save image"],
-  follow: ["Suivre la réserve actuelle", "Follow current reserve"], noReserve: ["Aucune réserve détectée", "No reserve detected"], animals: ["Animaux", "Animals"],
+  follow: ["Suivre la réserve actuelle", "Follow current reserve"], noReserve: ["Aucune réserve détectée", "No reserve detected"],
+  unkRes: ["Réserve pas encore prise en charge", "Reserve not supported yet"], unkResNote: ["Nouvelle réserve du jeu : une mise à jour du tracker arrive bientôt, il te la proposera tout seul.", "New reserve in the game: a tracker update is coming soon, it will offer it to you automatically."], animals: ["Animaux", "Animals"],
   gameTime: ["Heure en jeu", "In-game time"], streak: ["Série de prélèvements", "Harvest streak"], unrec: ["Non récupérés", "Unrecovered"],
   noSaves: ["Sauvegardes introuvables : lance le jeu une fois", "Saves not found: launch the game once"],
   stLive: ["Suivi en direct", "Live tracking"], stNoDir: ["Dossier de sauvegarde introuvable", "Save folder not found"],
@@ -524,7 +541,14 @@ const K = {
   noKillSess: ["Aucun prélèvement pendant cette session.", "No harvests during this session."], partial: ["début estimé (tracker lancé après le jeu)", "estimated start (tracker started after the game)"],
   askText: [(d, n) => `Tu as chassé <b>${d}</b> et fait <b>${n}</b>. Veux-tu voir le résumé ?`, (d, n) => `You hunted for <b>${d}</b> and got <b>${n}</b>. Do you want to see the summary?`],
   copied: ["Image copiée : colle-la dans Discord, WhatsApp…", "Image copied: paste it into Discord, WhatsApp…"], copyFail: ["Copie impossible ici, utilise « Enregistrer l'image »", "Copy not available here, use “Save image”"],
-  stGen: ["Général", "General"], stGame: ["En jeu", "In game"], stStart: ["Démarrage", "Startup"],
+  partyT: ["Partie entre amis", "Hunting party"], partyBtn: ["👥 Comparer", "👥 Compare"],
+  pmKills: ["Bêtes récupérées", "Animals harvested"], pmBest: ["Meilleur trophée", "Best trophy"], pmFar: ["Plus long tir", "Longest shot"],
+  pmGold: ["Or et mieux", "Gold or better"], pmAcc: ["Précision", "Accuracy"], you: ["toi", "you"], hostL: ["hôte", "host"],
+  partyNote: ["Session de jeu en cours de chacun · mis à jour en direct", "Everyone's current game session · updated live"],
+  partyEmpty: ["Aucun ami connecté pour l'instant.", "No friend connected yet."],
+  friendKill: [n => `${n} a abattu`, n => `${n} killed`], killedBy: [n => `Abattu · ${n}`, n => `Killed · ${n}`],
+  mpName: ["Ton nom pour les amis", "Your name for friends"],
+ stGen: ["Général", "General"], stGame: ["En jeu", "In game"], stStart: ["Démarrage", "Startup"],
   mpT: ["Multijoueur", "Multiplayer"], mpOff: ["Désactivé", "Off"], mpHost: ["Je suis l'hôte", "I'm the host"], mpGuest: ["Je suis invité", "I'm a guest"],
   mpNote: ["En multi, seul le jeu de l'hôte enregistre les animaux. L'hôte partage donc sa population avec le tracker des invités, par Radmin VPN.", "In multiplayer, only the host's game saves the animals. So the host shares their population with the guests' trackers, through Radmin VPN."],
   mpNoRadT: ["Radmin VPN n'est pas lancé sur ce PC", "Radmin VPN isn't running on this PC"],
@@ -678,7 +702,7 @@ function renderRes() {
   const live = v.reserve === v.current;
   const st = {"Suivi en direct": "stLive", "Dossier de sauvegarde introuvable": "stNoDir"}[v.status];
   $("resBox").innerHTML = `${logo}
-    <div class="big" style="text-align:center">${esc(v.reserveKey ? resN(v.reserveKey, v.reserveName) : t("noReserve"))}</div>
+    <div class="big" style="text-align:center">${esc(v.reserveKey ? resN(v.reserveKey, v.reserveName) : t(v.unknown ? "unkRes" : "noReserve"))}</div>${v.unknown ? `<div class="note" style="text-align:center;margin:4px 0 8px">${t("unkResNote")}</div>` : ""}
     <div class="line">${lbl("animals")}${v.hasPop ? v.total.toLocaleString(LOC()) : "–"}</div>
     <div class="row3"><span class="dia">💎 ${v.dia}</span><span class="vr">★ ${v.vrare}</span><span class="ra">☆ ${v.rare}</span>${v.go ? `<span class="goc">👑 ${v.go}</span>` : ""}</div>
     <hr>
@@ -693,10 +717,49 @@ function renderRes() {
 
 function mpLine(mp) {
   if (!mp || mp.mode === "off") return "";
+  const l = mpLine0(mp);
+  if (!mp.party) return l;
+  const a = `<a class="partylnk" onclick="openParty()">${t("partyBtn")}</a>`;
+  return l ? l.replace("</div>", ` · ${a}</div>`) : `<div class="mpline">${a}</div>`;
+}
+function mpLine0(mp) {
   if (mp.mode === "host") return mp.state === "on" ? `<div class="mpline">${t("mpLineHost", mp.peers)}</div>` : "";
   if (mp.state === "ok") return `<div class="mpline">${t("mpLineGuest")}</div>`;
   if (mp.state === "connecting" || mp.state === "nores") return "";
   return `<div class="mpline" style="color:#e0a040">${t("mpLineLost")}</div>`;
+}
+
+/* ---------- partie entre amis : comparatif ---------- */
+const PCOL = ["var(--accent)", "#58b4e0", "#a07be8", "#58e07a", "#e07a9a", "#e0c458"];
+const PCOLH = ["", "#58b4e0", "#a07be8", "#58e07a", "#e07a9a", "#e0c458"];
+function partyStats(p) {
+  const k = p.kills || [];
+  const best = k.reduce((a, x) => !a || x.score > a.score ? x : a, null);
+  return {kills: k.length, best, gold: k.filter(x => ["gold", "diamond", "greatone"].includes(x.tier)).length,
+    far: p.far || 0, acc: p.shots ? Math.round(100 * p.hits / p.shots) : null};
+}
+function partyHTML(players) {
+  if (!players || players.length < 2) return `<div class="nodata">${t("partyEmpty")}</div>`;
+  const ps = players.map((p, i) => ({p, s: partyStats(p), c: PCOL[i % PCOL.length]}));
+  const nm = p => `${esc(p.name)}${p.me ? ` <em>(${t("you")})</em>` : p.host ? ` <em>(${t("hostL")})</em>` : ""}`;
+  const metric = (title, val, fmt) => {
+    const max = Math.max(...ps.map(x => val(x.s) || 0)) || 1;
+    return `<div class="pm"><h5>${title}</h5>${ps.map(x => { const v = val(x.s) || 0;
+      return `<div class="pr"><span class="n">${nm(x.p)}</span><span class="track"><span class="bar" style="width:${(100 * v / max).toFixed(1)}%;background:${x.c}"></span></span><span class="v">${fmt(x.s)}</span></div>`; }).join("")}</div>`;
+  };
+  return `<div class="partyleg">${ps.map(x => `<span><i style="background:${x.c}"></i>${nm(x.p)}</span>`).join("")}</div>` +
+    metric(t("pmKills"), s => s.kills, s => String(s.kills)) +
+    metric(t("pmBest"), s => s.best ? s.best.score : 0, s => s.best ? `${nf(s.best.score, 1)} <small>${esc(spN(s.best.sp))}</small>` : "–") +
+    metric(t("pmGold"), s => s.gold, s => String(s.gold)) +
+    metric(t("pmFar"), s => s.far, s => s.far ? dist(s.far) : "–") +
+    metric(t("pmAcc"), s => s.acc, s => s.acc == null ? "–" : pct(s.acc));
+}
+async function openParty() {
+  const draw = async () => {
+    try { const r = await (await fetch("/api/party")).json(); $("partyBody").innerHTML = `<div class="note" style="margin:0 0 12px">${t("partyNote")}</div>` + partyHTML(r.players); } catch (e) {}
+  };
+  await draw(); $("partyModal").hidden = false;
+  clearInterval(openParty.iv); openParty.iv = setInterval(() => { if ($("partyModal").hidden) clearInterval(openParty.iv); else draw(); }, 3000);
 }
 
 /* ---------- multijoueur (Paramètres) ---------- */
@@ -711,6 +774,10 @@ function renderMp() {
   const noRad = MP.mode !== "off" && !MP.radmin;
   $("mpNoRadmin").hidden = !noRad; $("mpGetRadmin").onclick = () => fetch("/api/open?what=radmin", {method: "POST"});
   $("mpHostBox").hidden = MP.mode !== "host" || noRad; $("mpGuestBox").hidden = MP.mode !== "guest" || noRad;
+  $("mpNameRow").hidden = MP.mode === "off";
+  if (document.activeElement !== $("mpName")) $("mpName").value = MP.name || "";
+  $("mpName").placeholder = MP.autoName || "";
+  $("mpName").onchange = () => mpCall({name: $("mpName").value});
   if (MP.mode === "host") {
     $("mpCode").textContent = MP.code || "";
     $("mpCopy").onclick = async () => { try { await navigator.clipboard.writeText(MP.code); toast(t("codeCopied")); } catch (e) {} };
@@ -789,10 +856,10 @@ function renderFeed() {
     const isNew = !S.first && !S.seenEv.has(id);
     S.seenEv.add(id);
     return `<div class="ev ${e.type} ${isNew ? "new" : ""}">
-      <span>${clock(e.t)}</span><span>${t("lvlShort")} ${e.lvl}<span class="lvn"> - ${lvlN(e.lvl)}</span></span>
-      <span class="${e.g === "m" ? "ml" : "fl"}">${e.g === "m" ? "♂" : "♀"}</span>
-      <span>${esc(spN(e.sp))}</span><span class="ty">${t(TYPEK[e.type])}</span>
-      <span class="num">${wt(e.w)}</span><span class="num">${nf(e.tr, 1)}</span>
+      <span>${clock(e.t)}</span><span>${e.lvl ? `${t("lvlShort")} ${e.lvl}<span class="lvn"> - ${lvlN(e.lvl)}</span>` : ""}</span>
+      <span class="${e.g === "m" ? "ml" : "fl"}">${e.g ? (e.g === "m" ? "♂" : "♀") : ""}</span>
+      <span>${esc(spN(e.sp))}${e.who ? ` <span class="who">· ${esc(e.who)}</span>` : ""}</span><span class="ty">${t(TYPEK[e.type])}</span>
+      <span class="num">${e.w ? wt(e.w) : ""}</span><span class="num">${nf(e.tr, 1)}</span>
       <span>${MEDAL[e.medal] && ["gold", "diamond", "go"].includes(e.medal) ? MEDAL[e.medal] : ""}</span>
       <span class="r${e.r}">[${esc(furN(e.fur))}]</span></div>`;
   }).join("");
@@ -1152,7 +1219,8 @@ function summaryHTML(s, wn) {
     ${sp.length ? `<h4>${t("speciesH")}</h4><div class="spl">${sp.map(([k, e]) => `<div>${spIcon(k, spN(k), "", 20)}<span>${esc(spN(k))}</span>
       <span style="display:flex;gap:2px">${TORD.filter(x => e.tiers[x] && MEDAL[x]).map(x => MEDAL[x].replace('class="medal"', 'class="medal" style="width:14px;height:14px"')).join("")}</span><span class="n">${e.n}</span></div>`).join("")}</div>` : ""}
     ${(s.weapons || []).length ? `<h4>${t("weaponsH")}${acc != null ? ` · ${t("accuracyC")} ${pct(acc)}` : ""}</h4><div class="wl">${s.weapons.slice(0, 6).map(w => `<div><span>${esc((wn || {})[w.id] || w.id)}</span><span>${w.f} ${t("shotsC").toLowerCase()}</span><span>${w.f ? pct(Math.round(100 * (w.f - w.m) / w.f)) : "–"}</span><span>${w.k} ${t("killsC").toLowerCase()}</span></div>`).join("")}</div>` : ""}
-    ${s.far ? `<div style="margin-top:12px">${t("record", dist(s.far), esc((wn || {})[s.farW] || ""))}</div>` : ""}`;
+    ${s.far ? `<div style="margin-top:12px">${t("record", dist(s.far), esc((wn || {})[s.farW] || ""))}</div>` : ""}
+    ${(s.party || []).length > 1 ? `<h4>👥 ${t("partyT")}</h4>${partyHTML(s.party)}` : ""}`;
 }
 
 function showSummary(s, wn) {
@@ -1192,7 +1260,8 @@ async function summaryCanvas(s, wn) {
   const sp = Object.entries(bySp).sort((a, b) => b[1].n - a[1].n).slice(0, 12);
   const b = bestKill(s), acc = sessAcc(s);
   const rows = Math.ceil(sp.length / 2);
-  const W = 1000, H = 300 + (b ? 110 : 0) + (sp.length ? 50 + rows * 40 : 0) + ((s.weapons || []).length ? 60 : 0) + 40;
+  const party = (s.party || []).length > 1 ? s.party.slice(0, 6) : null;
+  const W = 1000, H = 300 + (b ? 110 : 0) + (sp.length ? 50 + rows * 40 : 0) + ((s.weapons || []).length ? 60 : 0) + 40 + (party ? 60 + 3 * (34 + party.length * 30) : 0);
   const c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
   const g = c.getContext("2d"); g.scale(2, 2);
   const F = (w, sz) => `${w} ${sz}px "Segoe UI", system-ui, sans-serif`;
@@ -1244,6 +1313,28 @@ async function summaryCanvas(s, wn) {
     g.fillStyle = "#9aa3aa"; g.font = F(700, 13); g.fillText(t("mainWeapon").toUpperCase(), 40, y); y += 26;
     g.fillStyle = "#e9ecee"; g.font = F(600, 17);
     g.fillText(`${(wn || {})[w.id] || w.id} · ${w.k} ${t("killsC").toLowerCase()} · ${w.f} ${t("shotsC").toLowerCase()}${s.far ? "   ·   " + t("record", dist(s.far), (wn || {})[s.farW] || "").replace("🎯 ", "") : ""}`, 40, y);
+    y += 50;
+  }
+  if (party) {
+    g.fillStyle = "#9aa3aa"; g.font = F(700, 13); g.fillText(("👥 " + t("partyT")).toUpperCase(), 40, y); y += 22;
+    const ps = party.map((p, i) => ({p, st: partyStats(p), c: i ? PCOLH[i % PCOLH.length] : accentHex()}));
+    const mets = [[t("pmKills"), x => x.kills, x => String(x.kills)],
+      [t("pmBest"), x => x.best ? x.best.score : 0, x => x.best ? `${nf(x.best.score, 1)} · ${spN(x.best.sp)}` : "–"],
+      [t("pmFar"), x => x.far, x => x.far ? dist(x.far) : "–"]];
+    for (const [title, val, fmt] of mets) {
+      g.fillStyle = "#e9ecee"; g.font = F(700, 15); g.fillText(title, 40, y + 14); y += 28;
+      const max = Math.max(...ps.map(x => val(x.st) || 0)) || 1;
+      ps.forEach(x => {
+        g.fillStyle = "#c9d0d4"; g.font = F(600, 15);
+        let nmTxt = x.p.name; while (g.measureText(nmTxt).width > 160 && nmTxt.length > 3) nmTxt = nmTxt.slice(0, -2) + "…";
+        g.fillText(nmTxt, 40, y + 15);
+        const bw = (W - 80 - 180 - 230) * (val(x.st) || 0) / max;
+        rr(220, y + 3, Math.max(bw, 3), 16, 4, x.c);
+        g.textAlign = "right"; g.fillStyle = "#e9ecee"; g.font = F(700, 15); g.fillText(fmt(x.st), W - 40, y + 16); g.textAlign = "left";
+        y += 30;
+      });
+      y += 6;
+    }
   }
   return c;
 }
@@ -1409,11 +1500,12 @@ function notifyEvent(e) {
   const css = getComputedStyle(document.body), cv = n => css.getPropertyValue(n).trim() || "#e9ecee";
   const furC = [null, cv("--unc"), cv("--rare"), cv("--vrare")][e.r] || "#e9ecee";
   const parts = [
-    {txt: t(TYPEK[e.type]), b: true, c: NB[e.type] ? NB[e.type].bd : "#e9ecee"},
-    {txt: clock(e.t)}, {txt: `${t("lvlShort")} ${e.lvl}`},
-    {txt: `${e.g === "m" ? "♂" : "♀"} ${spN(e.sp)}`, c: undefined},
-    {txt: `${wt(e.w)} ${S.set.weight === "lb" ? "lb" : "kg"}`}, {txt: `TR ${nf(e.tr, 1)}`},
-  ];
+    {txt: e.who ? t("friendKill", e.who) : t(TYPEK[e.type]), b: true, c: NB[e.type] ? NB[e.type].bd : "#e9ecee"},
+    {txt: clock(e.t)}];
+  if (e.lvl) parts.push({txt: `${t("lvlShort")} ${e.lvl}`});
+  parts.push({txt: `${e.g ? (e.g === "m" ? "♂ " : "♀ ") : ""}${spN(e.sp)}`});
+  if (e.w) parts.push({txt: `${wt(e.w)} ${S.set.weight === "lb" ? "lb" : "kg"}`});
+  parts.push({txt: `TR ${nf(e.tr, 1)}`});
   if (["gold", "diamond", "go"].includes(e.medal) && MEDAL_IMG[e.medal]) parts.push({img: MEDAL_IMG[e.medal]});
   parts.push({txt: `[${furN(e.fur)}]`, c: furC});
   sendBubble(e.type, parts);
@@ -1424,12 +1516,13 @@ function notifyNew() {
   const v = S.v; if (!v) return;
   const evs = v.events || [], key = e => `${e.t}|${e.sp}|${e.tr}|${e.g}|${e.lvl}`;
   const prev = NT.res === v.reserve ? NT.seen : null, seen = new Map();
-  evs.forEach(e => seen.set(key(e), e.type));
+  evs.forEach(e => seen.set(key(e), e.type + (e.who || "")));
   NT.seen = seen; NT.res = v.reserve;
   if (!prev || !["notif", "both"].includes(S.set.overlay) || !v.playing || v.reserve !== v.current) return;
   const now = Date.now();
   evs.filter(e => {
     const was = prev.get(key(e));
+    if (e.who) return was !== e.type + e.who && now - e.t < 900000; // bête abattue par un ami
     if (was === undefined) return now - e.t < 120000;
     return was !== e.type && e.type === "harvest" && now - e.t < 600000;
   }).filter(evPass).sort((a, b) => a.t - b.t).forEach(notifyEvent);

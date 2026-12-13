@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 )
 
 // Version de test : le jeu « tourne » tant que /tmp/cotw_game existe (contenu : "pid debut_ms").
@@ -28,3 +29,11 @@ func setAutostart(on bool) {}
 func openURL(u string) {}
 
 func readShared(p string) ([]byte, error) { return os.ReadFile(p) }
+
+func steamDir() string {
+	if d := os.Getenv("COTW_STEAM"); d != "" {
+		return d
+	}
+	h, _ := os.UserHomeDir()
+	return filepath.Join(h, ".steam", "steam")
+}

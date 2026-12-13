@@ -79,6 +79,11 @@ fil d'un invité ne bouge pas. Le partage passe par Radmin VPN (gratuit).
 3. L'invité : même onglet → « Je suis invité », coller le code : la connexion part seule.
 La première fois, si Windows demande d'autoriser le tracker sur le réseau, accepter en
 cochant aussi « Réseaux publics » (Windows range Radmin parmi les réseaux publics).
+Bêtes des amis : quand un ami récupère une bête, elle apparaît dans ton fil
+(« Abattu » + son nom) avec une bulle en jeu. Le lien « 👥 Comparer » sous la réserve
+compare la session de chacun (bêtes, meilleur trophée, or et mieux, plus long tir,
+précision) ; le résumé de session le reprend. Le nom affiché est ton pseudo Steam,
+modifiable dans l'onglet Multijoueur. Tout le monde doit avoir la v1.6.0 ou plus.
 Chez l'invité, la réserve, la population et le fil viennent de l'hôte ; ses prélèvements,
 tirs, statistiques et sessions restent les siens. Seuls les PC du réseau Radmin peuvent
 lire la population de l'hôte. Sans connexion, le tracker revient tout seul aux sauvegardes

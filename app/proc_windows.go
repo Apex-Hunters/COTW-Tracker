@@ -81,3 +81,17 @@ func setAutostart(on bool) {
 }
 
 func openURL(u string) { exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start() }
+
+// steamDir : dossier d'installation de Steam (registre), pour lire le pseudo du joueur.
+func steamDir() string {
+	k, err := registry.OpenKey(registry.CURRENT_USER, `Software\Valve\Steam`, registry.QUERY_VALUE)
+	if err != nil {
+		return `C:\Program Files (x86)\Steam`
+	}
+	defer k.Close()
+	v, _, err := k.GetStringValue("SteamPath")
+	if err != nil || v == "" {
+		return `C:\Program Files (x86)\Steam`
+	}
+	return v
+}

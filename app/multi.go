@@ -45,6 +45,11 @@ type mpState struct {
 	hostRes int
 	hostMod int64
 	hostVer string
+	// partie entre amis (party.go)
+	party     map[string]*Player
+	seenKill  map[string]bool
+	steamName string
+	steamAt   int64
 }
 
 // MpView : état résumé envoyé à l'interface avec chaque vue.
@@ -52,6 +57,7 @@ type MpView struct {
 	Mode  string `json:"mode"`
 	State string `json:"state"`
 	Peers int    `json:"peers"`
+	Party int    `json:"party"` // nombre d'amis dans la partie
 }
 
 // ---------- réglages ----------
@@ -109,12 +115,16 @@ func (mo *Monitor) applyMp() {
 		}
 		mux := http.NewServeMux()
 		mux.HandleFunc("/cotw/pop", mo.servePop)
+		mux.HandleFunc("/cotw/sync", mo.serveSync)
 		mo.mp.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 60 * time.Second}
 		go mo.mp.srv.Serve(ln)
 	}
 	if !host && mo.mp.srv != nil {
 		mo.mp.srv.Close()
 		mo.mp.srv = nil
+	}
+	if mo.settings.MpMode == "off" || mo.settings.MpMode == "" {
+		mo.mp.party = nil
 	}
 	if mo.settings.MpMode != "guest" {
 		mo.leaveHost()
@@ -294,6 +304,9 @@ func (mo *Monitor) guestPoll(c *http.Client) {
 	res, _ := strconv.Atoi(resp.Header.Get("X-Reserve"))
 	mod, _ := strconv.ParseInt(resp.Header.Get("X-Mod"), 10, 64)
 	ver := resp.Header.Get("X-App-Version")
+	if resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusNotModified || resp.StatusCode == http.StatusNoContent {
+		defer mo.guestSync(c, addr, key)
+	}
 	switch resp.StatusCode {
 	case http.StatusForbidden:
 		setState("badcode")
@@ -350,7 +363,7 @@ func (mo *Monitor) guestPoll(c *http.Client) {
 // ---------- pour l'interface ----------
 
 func (mo *Monitor) mpView() MpView {
-	v := MpView{Mode: mo.settings.MpMode, State: mo.mp.state}
+	v := MpView{Mode: mo.settings.MpMode, State: mo.mp.state, Party: mo.partyCount()}
 	if v.Mode == "" {
 		v.Mode = "off"
 	}
@@ -377,6 +390,7 @@ func (mo *Monitor) mpInfo() map[string]interface{} {
 	out := map[string]interface{}{
 		"mode": v.Mode, "state": v.State, "peers": mo.livePeers(), "code": code, "radmin": rip,
 		"join": mo.settings.MpJoin, "err": mo.mp.srvErr, "hostVer": mo.mp.hostVer,
+		"name": mo.settings.MpName, "autoName": mo.playerName(),
 	}
 	if v.Mode == "guest" && mo.remoteActive() {
 		out["res"] = mo.mp.hostRes
@@ -392,6 +406,7 @@ func (mo *Monitor) handleMp(w http.ResponseWriter, r *http.Request) {
 				Mode   *string `json:"mode"`
 				Join   *string `json:"join"`
 				NewKey bool    `json:"newKey"`
+				Name   *string `json:"name"`
 			}
 			if json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in) == nil {
 				if in.Mode != nil && (*in.Mode == "off" || *in.Mode == "host" || *in.Mode == "guest") {
@@ -401,6 +416,9 @@ func (mo *Monitor) handleMp(w http.ResponseWriter, r *http.Request) {
 					mo.settings.MpJoin = strings.TrimSpace(*in.Join)
 					mo.leaveHost()
 					mo.mp.state, mo.mp.hostMod = "connecting", 0
+				}
+				if in.Name != nil && len(*in.Name) <= 40 {
+					mo.settings.MpName = strings.TrimSpace(*in.Name)
 				}
 				if in.NewKey {
 					mo.settings.MpKey = newMpKey()

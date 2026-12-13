@@ -1,5 +1,23 @@
 # Journal des modifications / Changelog
 
+## v1.6.0 — 2026-12-13
+
+### 🇫🇷 Français
+- **Prélèvements partagés en multijoueur** : quand un ami récupère une bête, elle apparaît dans ton fil (« Abattu », avec son nom) et une bulle s'affiche en jeu, par ex. « Griidy a abattu ». Ça marche dans les deux sens, hôte et invités. Ces bêtes ne vont pas dans ton tableau de chasse ni dans tes statistiques.
+- **Nom du joueur** : ton pseudo Steam (le même que dans le jeu), lu automatiquement. Tu peux le changer dans ⚙ Paramètres → 🌐 Multijoueur.
+- **Partie entre amis** : lien « 👥 Comparer » sous la réserve dès qu'un ami est connecté. Comparatif en direct de la session de chacun, en bâtons : bêtes récupérées, meilleur trophée, or et mieux, plus long tir, précision.
+- Le **résumé de session** (et son image) ajoute ce comparatif quand tu as joué avec des amis.
+- **Nouvelle réserve du jeu** : au lieu de « Aucune réserve détectée », le tracker affiche « Réserve pas encore prise en charge » en attendant sa mise à jour.
+- Hôte et invités doivent tous être en v1.6.0 pour les prélèvements partagés et le comparatif.
+
+### 🇬🇧 English
+- **Shared harvests in multiplayer**: when a friend recovers an animal, it shows up in your feed ("Killed", with their name) and an in-game bubble pops up, e.g. "Griidy killed". It works both ways, host and guests. These animals don't go into your harvest log or statistics.
+- **Player name**: your Steam name (the same as in the game), read automatically. You can change it in ⚙ Settings → 🌐 Multiplayer.
+- **Hunting party**: "👥 Compare" link under the reserve as soon as a friend is connected. Live bar-chart comparison of everyone's session: animals harvested, best trophy, gold or better, longest shot, accuracy.
+- The **session summary** (and its image) adds this comparison when you played with friends.
+- **New reserve in the game**: instead of "No reserve detected", the tracker shows "Reserve not supported yet" until its update.
+- Host and guests all need v1.6.0 for shared harvests and the comparison.
+
 ## v1.5.0 — 2026-12-13
 
 ### 🇫🇷 Français

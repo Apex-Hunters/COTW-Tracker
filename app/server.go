@@ -216,6 +216,7 @@ func startServer(mo *Monitor) (string, error) {
 		w.Write([]byte("{}"))
 	})
 	mux.HandleFunc("/api/mp", mo.handleMp)
+	mux.HandleFunc("/api/party", mo.handleParty)
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("cotw-tracker")) })
 	mux.HandleFunc("/api/show", func(w http.ResponseWriter, r *http.Request) {
 		if onShow != nil {

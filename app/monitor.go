@@ -76,6 +76,7 @@ type Event struct {
 	Fur   string  `json:"fur"`
 	R     int     `json:"r"`
 	Kid   string  `json:"kid,omitempty"` // prélèvement associé ("shot" = tir détecté, pas encore récupéré)
+	Who   string  `json:"who,omitempty"` // multijoueur : bête abattue par un ami (son nom)
 }
 
 type shot struct{ at, created int64 }
@@ -103,6 +104,7 @@ type View struct {
 	Reserve     int               `json:"reserve"`
 	Current     int               `json:"current"`
 	ReserveKey  string            `json:"reserveKey"`
+	Unknown     bool              `json:"unknown,omitempty"` // réserve du jeu pas encore prise en charge (nouveau DLC)
 	ReserveName string            `json:"reserveName"`
 	HasPop      bool              `json:"hasPop"`
 	GameTime    float64           `json:"gameTime"`
@@ -788,6 +790,7 @@ func (mo *Monitor) View(res int) *View {
 		}
 	}
 	if r == nil {
+		v.Unknown = res >= 0 && mo.saveDir != ""
 		mo.cache[res] = v
 		return v
 	}
