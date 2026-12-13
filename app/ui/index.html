@@ -103,6 +103,71 @@ select.btn{appearance:none;text-align:center}
 .best:hover{background:#1c2125}
 .tools{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line);margin-top:auto}
 .tools button{background:#22272c;border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer}
+/* ---------- apparence « Moderne » ---------- */
+#modern{display:none;position:fixed;inset:0;flex-direction:column;background:var(--bg)}
+body.modern:not(.compact) .app{display:none}
+body.modern:not(.compact) #modern{display:flex}
+.mtop{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mtop .mlogo{width:34px;height:34px;object-fit:contain}
+.mtop select{background:none;border:0;font-size:16px;font-weight:700;color:var(--text);cursor:pointer;max-width:360px}
+.mtop select option{background:var(--panel);font-size:13px;font-weight:400}
+.mtop .mst{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.mtop .mst .mpline{margin:0}
+.mbtn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.mbtn:hover{border-color:#3a4148}.mbtn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.mstrip{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.mstrip .arr{flex:none;width:28px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;font-size:16px}
+.mtiles{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.mtiles::-webkit-scrollbar{display:none}
+.mtile{flex:1 0 auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 10px 5px 6px;cursor:pointer;text-align:left;min-width:0}
+.mtile.on{border-color:var(--accent);background:var(--accent-bg)}
+.mtile img,.mtile svg{width:30px;height:30px;flex:none;object-fit:contain}
+.mtile b{display:block;font-weight:600;font-size:12px;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.mtile small{color:var(--muted);font-size:11px}.mtile small i{font-style:normal;color:var(--dia)}
+.mbody{flex:1;min-height:0;display:flex}
+.mfeedcol{flex:1 1 760px;max-width:1000px;min-width:0;display:flex;flex-direction:column}
+.mfhead{display:flex;align-items:center;gap:6px;padding:12px 16px 8px;flex-wrap:wrap}
+.mfhead h2{margin:0 10px 0 0;font-size:15px}
+.chip{border-radius:14px;padding:5px 12px;font-size:12px;border:1px solid var(--line);background:var(--panel);color:#c9d0d4;cursor:pointer}
+.chip.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+.mfeed{flex:1;overflow:auto;padding:0 16px 16px}
+.mev{width:100%;display:grid;grid-template-columns:28px 64px minmax(160px,1fr) 76px 90px 84px 18px;gap:10px;align-items:center;padding:7px 10px;margin-bottom:4px;border-radius:8px;border:1px solid #1f2428;background:var(--panel);cursor:pointer;text-align:left}
+.mev.spawn{box-shadow:inset 3px 0 0 #58e07a}.mev.gone{box-shadow:inset 3px 0 0 #ff5d5d}.mev.harvest{box-shadow:inset 3px 0 0 #ffab4a}
+.mev.new{animation:mflash 1.6s ease-out}@keyframes mflash{from{background:var(--accent-bg)}}
+.mev>img,.mev>svg{width:26px;height:26px;object-fit:contain}
+.mev .who{color:#ffab4a;font-weight:600}.mev .t{color:var(--muted)}.mev .n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mev .n b{font-weight:600}
+.mev .sub{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.pill{justify-self:start;font-size:11px;font-weight:600;border-radius:10px;padding:2px 8px;border:1px solid}
+.pill.spawn{color:#58e07a;border-color:#58e07a}.pill.gone{color:#ff5d5d;border-color:#ff5d5d}.pill.harvest{color:#ffab4a;border-color:#ffab4a}
+.mev .num{text-align:right}.mev .tr{text-align:right;font-weight:600}.mev .medal{width:16px;height:16px}
+.mright{flex:1 1 440px;min-width:380px;border-left:1px solid var(--line);overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:22px}
+.mres{display:flex;align-items:center;gap:24px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 22px}
+.mres .logo{width:112px;height:112px;object-fit:contain}
+.mres h2{margin:0;font-size:24px;font-weight:600}
+.mres .mcnt{display:block;margin-top:6px;font-size:15px;color:#c9d0d4}.mres .mcnt b{display:inline;color:var(--text)}
+.mres .row3{justify-content:flex-start;gap:16px;margin-top:8px;font-size:16px;font-weight:600}
+.mkpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:1 1 340px}
+.mkpi{background:var(--panel2);border-radius:10px;padding:12px 14px}.mkpi b{display:block;font-size:22px;font-weight:600}.mkpi span{color:var(--muted);font-size:12px}
+.mcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:8px 32px;align-items:start}
+.mh{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600}
+.mrow{width:100%;display:grid;grid-template-columns:30px minmax(0,1fr) 16px 78px 18px minmax(0,1fr);gap:10px;align-items:center;background:none;border:0;border-bottom:1px solid #1e2226;padding:8px 4px;text-align:left;font-size:14px;cursor:pointer}
+.mrow.z{grid-template-columns:30px minmax(0,1fr) auto auto}
+.mrow:hover,.mtile:hover,.mev:hover{filter:brightness(1.15)}
+.mrow>img,.mrow>svg{width:28px;height:28px;object-fit:contain}.mrow .medal{width:16px;height:16px}
+.mrow .tr{text-align:right;font-weight:600}.mrow .fu{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .zt{color:var(--accent)}.mrow .zu{color:var(--muted)}
+.mlink{background:none;border:0;color:var(--accent);font-size:13px;padding:8px 4px;cursor:pointer}
+#mDrawer{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;justify-content:flex-end;z-index:20}
+#mDrawer[hidden]{display:none}
+.mdr{width:580px;max-width:100%;height:100%;background:var(--bg);border-left:1px solid var(--line);display:flex;flex-direction:column}
+.mdrh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.mdrh b{flex:1;font-size:15px}.mdrh button{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:2px 6px}
+.mdrb{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.mdrb>div{display:flex;flex-direction:column;gap:8px;min-height:0}
+.mdrb>div[hidden]{display:none}
+.mdrb .box{flex:none;height:auto}
+.mdrb .box .scroll{max-height:380px}
+#mdPanel{flex:1}#mdPanel .box{flex:1;min-height:420px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#24303a;border:1px solid #3b4b56;border-radius:6px;padding:9px 16px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.show{opacity:1}
 
@@ -319,6 +384,16 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
     </div>
   </div>
 </div>
+<div id="modern">
+  <div class="mtop" id="mTop"></div>
+  <div class="mstrip"><button class="arr" id="mPrev">‹</button><div class="mtiles" id="mTiles"></div><button class="arr" id="mNext">›</button></div>
+  <div class="mbody">
+    <div class="mfeedcol"><div class="mfhead" id="mFHead"></div><div class="mfeed" id="mFeed"></div></div>
+    <div class="mright" id="mRight"></div>
+  </div>
+  <div id="mDrawer" hidden><div id="mDrBg" style="flex:1"></div><div class="mdr"><div class="mdrh"><b id="mDrT"></b><button id="mDrX">✕</button></div>
+    <div class="mdrb"><div id="mdSp" hidden></div><div id="mdPanel" hidden></div></div></div></div>
+</div>
 <div class="toast" id="toast"></div>
 <div id="statsView" hidden>
   <div class="sthead">
@@ -345,6 +420,8 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
     <div class="stabs" id="setTabs"><button data-p="gen" data-t="stGen"></button><button data-p="game" data-t="stGame"></button><button data-p="start" data-t="stStart"></button><button data-p="mp">🌐 <span data-t="mpT"></span></button><button data-p="about"><span data-t="about"></span><i class="dot-upd" id="aboutTabDot" hidden></i></button></div>
     <div class="db">
       <div class="spane" data-p="gen">
+      <div class="opt"><b data-t="look"></b><div class="seg2" id="segLook"><button data-v="classic" data-t="lookClassic"></button><button data-v="modern" data-t="lookModern"></button></div>
+        <div class="note" data-t="lookNote"></div></div>
       <div class="opt"><b data-t="language"></b><div class="seg2" id="langSeg"><button data-l="fr">Français</button><button data-l="en">English</button></div>
         <div class="note" data-t="langNote"></div></div>
       <div class="opt"><b data-t="theme"></b><div class="themes" id="themeList"></div></div>
@@ -548,6 +625,13 @@ const K = {
   partyEmpty: ["Aucun ami connecté pour l'instant.", "No friend connected yet."],
   friendKill: [n => `${n} a abattu`, n => `${n} killed`], killedBy: [n => `Abattu · ${n}`, n => `Killed · ${n}`],
   mpName: ["Ton nom pour les amis", "Your name for friends"],
+  look: ["Apparence", "Appearance"], lookClassic: ["Classique", "Classic"], lookModern: ["Moderne", "Modern"],
+  lookNote: ["Moderne : le fil en grand, les espèces en bandeau, la réserve et les meilleures proies à droite, le reste dans un volet. Le mode compact et les bulles ne changent pas.", "Modern: a big feed, species in a strip, the reserve and best prey on the right, the rest in a side panel. Compact mode and bubbles don't change."],
+  mBest: ["Meilleures proies de la réserve", "Best prey on the reserve"], mZones: ["Zones de besoin actives", "Active need zones"],
+  mAllBest: [n => `Tous les meilleurs animaux (${n})`, n => `All best animals (${n})`], mUntil: [h => `jusqu'à ${h}`, h => `until ${h}`],
+  mZonesOff: ["Visible quand le tracker suit la réserve où tu joues.", "Shown when the tracker follows the reserve you're playing."],
+  fAll: ["Tout", "All"], fSpawnS: ["Apparitions", "Spawns"], fHarv: ["Abattus", "Killed"], prevSp: ["Espèces précédentes", "Previous species"], nextSp: ["Espèces suivantes", "Next species"],
+  closeL: ["Fermer", "Close"],
  stGen: ["Général", "General"], stGame: ["En jeu", "In game"], stStart: ["Démarrage", "Startup"],
   mpT: ["Multijoueur", "Multiplayer"], mpOff: ["Désactivé", "Off"], mpHost: ["Je suis l'hôte", "I'm the host"], mpGuest: ["Je suis invité", "I'm a guest"],
   mpNote: ["En multi, seul le jeu de l'hôte enregistre les animaux. L'hôte partage donc sa population avec le tracker des invités, par Radmin VPN.", "In multiplayer, only the host's game saves the animals. So the host shares their population with the guests' trackers, through Radmin VPN."],
@@ -693,6 +777,7 @@ function render() {
   if (!v) return;
   if (!species().some(s => s.key === S.sel)) { S.sel = species()[0] ? species()[0].key : null; S.grp = null; }
   renderRes(); renderTabs(); renderSpecies(); renderFeed(); renderGroups(); renderPanel();
+  applyLook();
 }
 
 function renderRes() {
@@ -985,6 +1070,7 @@ function renderSettings() {
   $("themeList").innerHTML = THEMES.map(([k, a, , fr, en]) => `<button class="th ${curTheme()[0] === k ? "on" : ""}" data-k="${k}"><i style="background:${a}"></i>${LANG === "fr" ? fr : en}</button>`).join("");
   $("themeList").querySelectorAll(".th").forEach(b => b.onclick = () => changeSetting({theme: b.dataset.k}));
   seg("segWeight", "weight"); seg("segDist", "dist"); seg("segClock", "clock");
+  $("segLook").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === (S.set.look || "classic")); b.onclick = () => changeSetting({look: b.dataset.v}); });
   $("segOverlay").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === (S.set.overlay || "compact")); b.onclick = async () => { await changeSetting({overlay: b.dataset.v}); applyOverlay(b.dataset.v, false); }; });
   $("cTop").checked = S.set.compactTop !== false; $("cTop").onchange = e => changeSetting({compactTop: e.target.checked});
   $("cAlpha").value = S.set.compactAlpha; $("vAlpha").textContent = pct(S.set.compactAlpha);
@@ -1028,6 +1114,117 @@ function showSetTab(p) {
   document.querySelectorAll("#setModal .spane").forEach(d => d.hidden = d.dataset.p !== p);
 }
 $("setBtn").onclick = () => { renderSettings(); showSetTab(SET_TAB); $("setModal").hidden = false; };
+
+/* ---------- apparence « Moderne » ---------- */
+// Réutilise les rendus classiques : la fiche espèce, les zones, les groupes / individus et le panneau
+// (meilleurs, tableau de chasse, recherche) sont déplacés dans le volet ; on les remet en place en Classique.
+const M = {drawer: "", mf: "all", mounted: false, seen: new Set(), first: true};
+const isModern = () => !!(S.set && S.set.look === "modern");
+const MBOXES = () => [["mdSp", $("spCard")], ["mdSp", $("nz").closest(".box")], ["mdSp", $("groups").closest(".box")], ["mdSp", $("inds").closest(".box")], ["mdPanel", $("panel").closest(".box")]];
+function mMount() {
+  if (M.mounted) return;
+  MBOXES().forEach(([to, el]) => { if (!el._ph) { el._ph = document.createComment("place"); el.parentNode.insertBefore(el._ph, el); } $(to).appendChild(el); });
+  M.mounted = true;
+}
+function mRestore() {
+  if (!M.mounted) return;
+  MBOXES().forEach(([, el]) => { if (el._ph) el._ph.parentNode.insertBefore(el, el._ph); });
+  M.mounted = false; M.drawer = ""; $("mDrawer").hidden = true;
+}
+function applyLook() {
+  document.body.classList.toggle("modern", isModern());
+  if (!isModern()) { mRestore(); return; }
+  mMount(); renderModern();
+}
+function openDrawer(mode) {
+  M.drawer = mode;
+  if (mode !== "sp") { S.panel = {best: "best", log: "kills", search: "search"}[mode]; renderPanel(); }
+  $("mdSp").hidden = mode !== "sp"; $("mdPanel").hidden = mode === "sp";
+  $("mDrawer").hidden = false;
+  renderModern();
+}
+function closeDrawer() { M.drawer = ""; $("mDrawer").hidden = true; renderModern(); }
+$("mDrX").onclick = closeDrawer; $("mDrBg").onclick = closeDrawer;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && M.drawer && isModern()) closeDrawer(); });
+const mScroll = d => { const el = $("mTiles"); el.scrollBy({left: d * el.clientWidth * 0.8, behavior: "smooth"}); };
+$("mPrev").onclick = () => mScroll(-1); $("mNext").onclick = () => mScroll(1);
+$("mTiles").addEventListener("wheel", e => {
+  const el = $("mTiles"); if (el.scrollWidth <= el.clientWidth) return;
+  e.preventDefault(); el.scrollLeft += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+}, {passive: false});
+function mPass(e) {
+  const gold = ["gold", "diamond", "go"].includes(e.medal);
+  return M.mf === "all" || (M.mf === "gold" && gold) || (M.mf === "rare" && (e.r >= 2 || e.medal === "go")) || (M.mf === "spawn" && e.type === "spawn") || (M.mf === "harv" && e.type === "harvest");
+}
+function mSetFilter(f) {
+  M.mf = f; // les bulles en jeu suivent le même filtre (cases du fil classique)
+  $("fGold").checked = f === "gold"; $("fRare").checked = f === "rare"; $("fSpawn").checked = f === "spawn"; $("fSp").checked = false;
+  render();
+}
+function mPick(k) { S.sel = k; S.grp = null; openDrawer("sp"); render(); }
+function renderModern() {
+  const v = S.v; if (!v || !isModern()) return;
+  const live = v.reserve === v.current;
+  const rname = v.reserveKey ? resN(v.reserveKey, v.reserveName) : t(v.unknown ? "unkRes" : "noReserve");
+  const opts = `<option value="-1">${S.res < 0 ? esc(rname) : t("follow")}</option>` + v.reserves.map(r => `<option value="${r.idx}">${esc(resN(r.key, r.name))}</option>`).join("");
+  const st = {"Suivi en direct": "stLive", "Dossier de sauvegarde introuvable": "stNoDir"}[v.status];
+  $("mTop").innerHTML = `${v.reserveKey ? `<img class="mlogo" src="/icons/reserves/${v.reserveKey}.png" alt="" onerror="this.style.visibility='hidden'">` : ""}
+    <select id="mResSel" title="${esc(rname)}">${opts}</select>
+    <span style="flex:1"></span>
+    <span class="mst" title="${esc(v.file || "")}"><span class="dot ${v.saveDir ? "on" : ""}"></span>${esc(v.saveDir ? (st ? t(st) : v.status) : t("noSaves"))}</span>
+    <span class="mst">${mpLine(v.mp)}</span>
+    <button class="mbtn ${M.drawer === "log" ? "on" : ""}" id="mLog">${t("killsTab")}</button>
+    <button class="mbtn ${M.drawer === "search" ? "on" : ""}" id="mSearch">🔍 ${t("searchTab")}</button>
+    <button class="mbtn" id="mStats">📊 ${t("statistics")}</button>
+    <button class="mbtn" id="mCompact">${t("compact")}</button>
+    <button class="mbtn" id="mSet" aria-label="${t("settings")}" title="${t("settings")}">⚙${$("setBtn").classList.contains("upd") ? ` <i class="dot-upd"></i>` : ""}</button>`;
+  $("mResSel").value = String(S.res);
+  $("mResSel").onchange = e => { S.res = +e.target.value; S.sel = null; refresh(); };
+  $("mLog").onclick = () => M.drawer === "log" ? closeDrawer() : openDrawer("log");
+  $("mSearch").onclick = () => M.drawer === "search" ? closeDrawer() : openDrawer("search");
+  $("mStats").onclick = openStats; $("mCompact").onclick = () => setCompact(true, true); $("mSet").onclick = () => $("setBtn").click();
+  $("mPrev").setAttribute("aria-label", t("prevSp")); $("mNext").setAttribute("aria-label", t("nextSp")); $("mDrX").setAttribute("aria-label", t("closeL"));
+
+  const sps = species();
+  $("mTiles").innerHTML = sps.map(s => `<button class="mtile ${M.drawer === "sp" && s.key === S.sel ? "on" : ""}" data-k="${s.key}" title="${esc(spN(s.key, s.name))}">${spIcon(s.key, spN(s.key, s.name), "", 30)}<span style="min-width:0"><b>${esc(spN(s.key, s.name))}</b><small>${(s.m + s.f).toLocaleString(LOC())}${s.dia ? ` <i>💎${s.dia}</i>` : ""}</small></span></button>`).join("");
+  $("mTiles").querySelectorAll(".mtile").forEach(b => b.onclick = () => mPick(b.dataset.k));
+
+  $("mFHead").innerHTML = `<h2>${t("liveFeed")}</h2>` + [["all", "fAll"], ["gold", "fGold"], ["rare", "fRare"], ["spawn", "fSpawnS"], ["harv", "fHarv"]]
+    .map(([k, l]) => `<button class="chip ${M.mf === k ? "on" : ""}" data-f="${k}">${t(l)}</button>`).join("") + `<span style="flex:1"></span><button class="mlink" id="mClr" style="color:var(--muted)">${t("clearFeed")}</button>`;
+  $("mFHead").querySelectorAll(".chip").forEach(b => b.onclick = () => mSetFilter(b.dataset.f));
+  $("mClr").onclick = () => $("clrBtn").click();
+  const evs = (v.events || []).filter(mPass);
+  $("mFeed").innerHTML = evs.length ? evs.map(e => {
+    const id = e.t + e.sp + e.tr + e.type, isNew = !M.first && !M.seen.has(id); M.seen.add(id);
+    const gold = MEDAL[e.medal] && ["gold", "diamond", "go"].includes(e.medal);
+    const sub = [e.lvl ? lvlTxt(e.lvl) : "", e.g ? `<span class="${e.g === "m" ? "ml" : "fl"}">${e.g === "m" ? "♂" : "♀"}</span>` : "", `<span class="r${e.r}">${esc(furN(e.fur))}</span>`].filter(Boolean).join(" · ");
+    return `<button class="mev ${e.type} ${isNew ? "new" : ""}" data-k="${e.sp}">${spIcon(e.sp, spN(e.sp), "", 26)}<span class="t">${clock(e.t)}</span>
+      <span class="n"><b>${esc(spN(e.sp))}</b>${e.who ? ` <span class="who">· ${esc(e.who)}</span>` : ""}<span class="sub">${sub}</span></span>
+      <span class="pill ${e.type}">${t(TYPEK[e.type])}</span><span class="num">${e.w ? wt(e.w) + " " + wu() : ""}</span><span class="tr">TR ${nf(e.tr, 1)}</span><span>${gold ? MEDAL[e.medal] : ""}</span></button>`;
+  }).join("") : `<div class="empty">${live ? t("feedEmpty") : t("feedNone")}</div>`;
+  M.first = false;
+  $("mFeed").querySelectorAll(".mev").forEach(b => b.onclick = () => mPick(b.dataset.k));
+
+  const best = [];
+  sps.forEach(s => (s.groups || []).forEach(g => g.animals.forEach(a => { if (a.medal === "diamond" || a.go || a.r >= 3) best.push({s, a}); })));
+  best.sort((x, y) => (y.a.go - x.a.go) || ((y.a.medal === "diamond") - (x.a.medal === "diamond")) || (y.a.tr - x.a.tr));
+  const inSlot = sl => sl.s <= sl.e ? v.gameTime >= sl.s && v.gameTime < sl.e : v.gameTime >= sl.s || v.gameTime < sl.e;
+  const zones = live ? sps.map(s => ({s, sl: (s.schedule || []).find(inSlot)})).filter(x => x.sl) : [];
+  $("mRight").innerHTML = `<section class="mres">${v.reserveKey ? `<img class="logo" src="/icons/reserves/${v.reserveKey}.png" alt="" onerror="this.style.display='none'">` : ""}
+      <div style="flex:1 1 220px;min-width:0"><h2>${esc(rname)}</h2>${v.unknown ? `<div class="note">${t("unkResNote")}</div>` : ""}
+        <div class="mcnt"><b>${v.hasPop ? v.total.toLocaleString(LOC()) : "–"}</b> ${t("animals").toLowerCase()}</div>
+        <div class="row3"><span class="dia" title="${t("diamonds")}">💎 ${v.dia}</span><span class="vr" title="${t("vrareFurs")}">★ ${v.vrare}</span><span class="ra" title="${t("rareFurs")}">☆ ${v.rare}</span>${v.go ? `<span class="goc">👑 ${v.go}</span>` : ""}</div></div>
+      <div class="mkpis"><div class="mkpi"><b>${live ? fmtH(v.gameTime) : "–"}</b><span>${t("gameTime")}</span></div><div class="mkpi"><b>${v.streak}</b><span>${t("streak")}</span></div><div class="mkpi"><b>${v.unharvested}</b><span>${t("unrec")}</span></div></div></section>
+    <div class="mcols"><section><h3 class="mh">${t("mBest")}</h3>${best.slice(0, 8).map(({s, a}) => `<button class="mrow" data-k="${s.key}">${spIcon(s.key, spN(s.key, s.name), "", 28)}<span>${esc(spN(s.key, s.name))}</span>
+        <span class="${a.g === "m" ? "ml" : "fl"}">${a.g === "m" ? "♂" : "♀"}</span><span class="tr">TR ${nf(a.tr, 1)}</span><span>${MEDAL[a.go ? "go" : a.medal] || ""}</span><span class="fu r${a.r}">${esc(furN(a.fur))}</span></button>`).join("") || `<div class="empty">${t("bestNone")}</div>`}
+        ${best.length ? `<button class="mlink" id="mAllBest">${t("mAllBest", best.length)}</button>` : ""}</section>
+      <section><h3 class="mh">${t("mZones")}</h3>${live ? zones.map(({s, sl}) => `<button class="mrow z" data-k="${s.key}">${spIcon(s.key, spN(s.key, s.name), "", 28)}<span>${esc(spN(s.key, s.name))}</span>
+        <span class="zt">${NEED[sl.t] ? t(NEED[sl.t][1]) : ""}</span><span class="zu">${t("mUntil", fmtS(sl.e))}</span></button>`).join("") : `<div class="note">${t("mZonesOff")}</div>`}</section></div>`;
+  $("mRight").querySelectorAll(".mrow").forEach(b => b.onclick = () => mPick(b.dataset.k));
+  if ($("mAllBest")) $("mAllBest").onclick = () => openDrawer("best");
+  const cur = selected();
+  $("mDrT").textContent = M.drawer === "sp" ? (cur ? spN(cur.key, cur.name) : "") : t({best: "bestTab", log: "killsTab", search: "searchTab"}[M.drawer] || "liveFeed");
+}
 
 /* ---------- mode compact ---------- */
 function winCompact(on) {

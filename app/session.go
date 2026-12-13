@@ -30,6 +30,7 @@ type Settings struct {
 	AutoUpdateOff bool   `json:"autoUpdateOff"` // ne pas chercher les mises à jour tout seul
 	HotkeyV       int    `json:"hotkeyV"`       // version des règles du raccourci (2 = F10 par défaut)
 	Overlay       string `json:"overlay"`       // affichage en jeu : compact / notif / both / none
+	Look          string `json:"look"`          // apparence : classic / modern
 	CompactPos    bool   `json:"compactPos"`    // position de la petite fenêtre mémorisée
 	CompactX      int    `json:"compactX"`
 	CompactY      int    `json:"compactY"`
@@ -58,6 +59,7 @@ type PublicSettings struct {
 	HotkeyKey    int    `json:"hotkeyKey"`
 	AutoUpdate   bool   `json:"autoUpdate"`
 	Overlay      string `json:"overlay"`
+	Look         string `json:"look"`
 }
 
 func (s *Settings) defaults() {
@@ -92,11 +94,14 @@ func (s *Settings) defaults() {
 	if s.Overlay == "" {
 		s.Overlay = "compact"
 	}
+	if s.Look == "" {
+		s.Look = "classic"
+	}
 }
 
 func (s Settings) Public() PublicSettings {
 	return PublicSettings{s.Lang, s.Summary, s.Weight, s.Dist, s.Clock, s.Theme, s.CompactAlpha, s.CompactZoom,
-		!s.CompactTopOff, s.Autostart, !s.OpenOnGameOff, canAutostart, !s.HotkeyOff, s.HotkeyMods, s.HotkeyKey, !s.AutoUpdateOff, s.Overlay}
+		!s.CompactTopOff, s.Autostart, !s.OpenOnGameOff, canAutostart, !s.HotkeyOff, s.HotkeyMods, s.HotkeyKey, !s.AutoUpdateOff, s.Overlay, s.Look}
 }
 
 // Apply applique une modification venant de l'interface (valeurs contrôlées).
@@ -120,6 +125,8 @@ func (s *Settings) Apply(in map[string]interface{}) {
 						s.Theme = v
 					case "overlay":
 						s.Overlay = v
+					case "look":
+						s.Look = v
 					}
 				}
 			}
@@ -131,6 +138,7 @@ func (s *Settings) Apply(in map[string]interface{}) {
 	str("dist", "m", "yd")
 	str("clock", "24", "12")
 	str("overlay", "compact", "notif", "both", "none")
+	str("look", "classic", "modern")
 	str("theme", "orange", "lichen", "acier", "cerf", "amethyste", "sarcelle", "sable", "argent")
 	if v, ok := in["compactAlpha"].(float64); ok && v >= 40 && v <= 100 {
 		s.CompactAlpha = int(v)

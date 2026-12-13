@@ -42,6 +42,8 @@ Ce qu'il affiche
   pour la coller dans Discord/WhatsApp, ou l'enregistrer (Images\COTW Tracker).
   Les sessions de moins de 10 min sans prélèvement ne sont pas gardées.
 - « ⚙ Paramètres » (en bas à droite) :
+  · apparence : Classique (par défaut) ou Moderne (fil en grand, espèces en bandeau,
+    réserve et meilleures proies à droite, fiches et tableau de chasse dans un volet) ;
   · langue (Français / English, noms des animaux compris) ;
   · thème de couleur (Orange chasse, Vert lichen, Bleu acier, Rouge cerf, Améthyste,
     Sarcelle, Sable doré, Argent) ;

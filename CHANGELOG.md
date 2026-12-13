@@ -1,5 +1,19 @@
 # Journal des modifications / Changelog
 
+## v1.7.0 — 2026-12-13
+
+### 🇫🇷 Français
+- **Nouvelle apparence « Moderne »**, au choix dans ⚙ Paramètres → Général → Apparence. L'apparence « Classique » reste celle par défaut et ne change pas.
+- En Moderne : les espèces en bandeau sur toute la largeur (flèches ‹ › et molette pour faire défiler), le fil en direct en cartes (icône, statut, TR), et à droite la carte de la réserve (logo, animaux, heure en jeu, série, non récupérés), les **meilleures proies de la réserve** et les **zones de besoin actives**.
+- La fiche d'une espèce, le tableau de chasse, les meilleurs animaux et la recherche s'ouvrent dans un volet sur le côté (clic sur une espèce, une ligne du fil ou un bouton du haut ; Échap ou ✕ pour fermer).
+- Le mode compact, les bulles en jeu, les thèmes et le multijoueur fonctionnent pareil dans les deux apparences.
+
+### 🇬🇧 English
+- **New "Modern" appearance**, to pick in ⚙ Settings → General → Appearance. The "Classic" appearance stays the default and doesn't change.
+- In Modern: species in a full-width strip (‹ › arrows and mouse wheel to scroll), the live feed as cards (icon, status, TR), and on the right the reserve card (logo, animals, in-game time, streak, unrecovered), the **best prey on the reserve** and the **active need zones**.
+- A species sheet, the harvest log, the best animals and search open in a side panel (click a species, a feed line or a top button; Esc or ✕ to close).
+- Compact mode, in-game bubbles, themes and multiplayer work the same in both appearances.
+
 ## v1.6.0 — 2026-12-13
 
 ### 🇫🇷 Français
