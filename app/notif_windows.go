@@ -306,6 +306,7 @@ type bubble struct {
 	x, y               int32
 	alpha              byte
 	born, fadeAt       time.Time
+	life               time.Duration
 }
 
 type notifier struct {
@@ -378,7 +379,7 @@ func (n *notifier) destroy(b *bubble) {
 }
 
 // add affiche une nouvelle bulle à partir d'une image PNG (base64).
-func (n *notifier) add(pngB64 string) {
+func (n *notifier) add(pngB64 string, lifeMs int) {
 	raw, err := base64.StdEncoding.DecodeString(pngB64)
 	if err != nil {
 		return
@@ -427,7 +428,11 @@ func (n *notifier) add(pngB64 string) {
 		return
 	}
 	now := time.Now()
-	b := &bubble{hwnd: hwnd, dc: dc, bmp: bmp, old: old, w: w, h: h, alpha: 255, born: now}
+	life := notifLife
+	if lifeMs >= 3000 && lifeMs <= 300000 {
+		life = time.Duration(lifeMs) * time.Millisecond
+	}
+	b := &bubble{hwnd: hwnd, dc: dc, bmp: bmp, old: old, w: w, h: h, alpha: 255, born: now, life: life}
 	n.list = append(n.list, b)
 	// trop de bulles : les plus anciennes s'effacent tout de suite
 	for i := 0; i < len(n.list)-notifMax; i++ {
@@ -472,7 +477,7 @@ func (n *notifier) tick() {
 	keep := n.list[:0]
 	removed := false
 	for _, b := range n.list {
-		if b.fadeAt.IsZero() && now.Sub(b.born) >= notifLife {
+		if b.fadeAt.IsZero() && now.Sub(b.born) >= b.life {
 			b.fadeAt = now
 		}
 		if !b.fadeAt.IsZero() {

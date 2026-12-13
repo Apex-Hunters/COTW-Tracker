@@ -233,8 +233,10 @@ func (mo *Monitor) friendKill(name string, k PKill) {
 			return // déjà dans le fil (par ex. après un redémarrage du tracker)
 		}
 	}
+	// En multi, le journal de l'invité peut garder la réserve de sa partie solo : la bête a été abattue
+	// sur la réserve de la partie, celle que suit ce tracker.
 	res := mo.current
-	if k.Res != nil {
+	if res < 0 && k.Res != nil {
 		res = *k.Res
 	}
 	kt := k.T * 1000

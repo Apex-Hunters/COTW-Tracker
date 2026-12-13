@@ -1,5 +1,19 @@
 # Journal des modifications / Changelog
 
+## v1.7.2 — 2026-12-13
+
+### 🇫🇷 Français
+- **Mode compact : la petite fenêtre ne vole plus le focus au jeu.** Elle s'affiche (F10, lancement du jeu…) sans passer au premier plan du clavier, et un clic dessus ne retire plus le focus au jeu.
+- **Mode compact qui s'adapte à la largeur** : quand on réduit la petite fenêtre, les colonnes les moins utiles se masquent (fourrure, puis niveau, puis poids) au lieu de cacher les infos.
+- **Bulles en jeu** : une bête abattue reste affichée **1 minute** ; les apparitions et disparitions restent 20 s.
+- **Multijoueur** : l'hôte reçoit bien les bulles et les lignes « Abattu » des bêtes de ses invités (le journal d'un invité pouvait indiquer la réserve de sa partie solo).
+
+### 🇬🇧 English
+- **Compact mode: the small window no longer steals focus from the game.** It shows up (F10, game launch…) without taking keyboard focus, and clicking it no longer takes focus away from the game.
+- **Compact mode adapts to its width**: when the small window is made narrower, the least useful columns hide (fur, then level, then weight) instead of the info being cut off.
+- **In-game bubbles**: a killed animal stays on screen for **1 minute**; spawns and disappearances stay 20 s.
+- **Multiplayer**: the host now gets the bubbles and "Killed" lines for their guests' animals (a guest's log could carry their solo game's reserve).
+
 ## v1.7.1 — 2026-12-13
 
 ### 🇫🇷 Français

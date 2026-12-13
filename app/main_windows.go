@@ -119,7 +119,7 @@ func (u *winUI) visible() bool {
 
 // show affiche la fenêtre ; activate = la passer devant (sinon elle ne vole pas le focus au jeu).
 func (u *winUI) show(activate bool) {
-	if ic, _, _ := pIsIconic.Call(u.hwnd); ic != 0 {
+	if ic, _, _ := pIsIconic.Call(u.hwnd); ic != 0 && activate {
 		pShowWindow.Call(u.hwnd, 9) // SW_RESTORE
 	} else if activate {
 		pShowWindow.Call(u.hwnd, 5) // SW_SHOW
@@ -140,6 +140,10 @@ func (u *winUI) proc(hwnd, msg, wp, lp uintptr) uintptr {
 		}
 	case 0x0232: // WM_EXITSIZEMOVE : la petite fenêtre a été déplacée
 		u.saveCompactPos()
+	case 0x0021: // WM_MOUSEACTIVATE : en mode compact, un clic ne retire pas le focus au jeu
+		if u.compct {
+			return 3 // MA_NOACTIVATE
+		}
 	case trayMsg:
 		switch lp & 0xffff {
 		case 0x0202, 0x0203: // clic gauche / double-clic
@@ -226,7 +230,7 @@ func (u *winUI) compact(on, top bool, alpha, zoom int) {
 		}
 		cw, ch := int32(640*uintptr(zoom)/100*dpi/96), int32(440*dpi/96) // plus large si le texte est agrandi
 		x, y := u.compactOrigin()
-		pSetWindowPos.Call(hwnd, 0, uintptr(x), uintptr(y), uintptr(cw), uintptr(ch), 0x0040|0x0004) // SWP_SHOWWINDOW|SWP_NOZORDER
+		pSetWindowPos.Call(hwnd, 0, uintptr(x), uintptr(y), uintptr(cw), uintptr(ch), 0x0040|0x0004|0x0010) // SHOWWINDOW|NOZORDER|NOACTIVATE : ne prend pas le focus au jeu
 	} else if on && u.compct && zoom != u.zoom && zoom >= 80 && zoom <= 150 {
 		var r rect // taille du texte changée : on élargit ou rétrécit la petite fenêtre
 		pGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&r)))
@@ -406,7 +410,7 @@ func main() {
 		}
 		return u.hk.set(true, mods, key) // false : déjà pris par une autre application
 	})
-	w.Bind("cotwNotify", func(png string) { u.notif.add(png) })
+	w.Bind("cotwNotify", func(png string, lifeMs int) { u.notif.add(png, lifeMs) })
 	w.Bind("cotwNotifClear", func() { u.notif.clear() })
 	w.Bind("cotwShowQuiet", func() {
 		if !u.visible() {
