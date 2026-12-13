@@ -91,7 +91,11 @@ Bêtes des amis : quand un ami récupère une bête, elle apparaît dans ton fil
 (« Abattu » + son nom) avec une bulle en jeu. Le lien « 👥 Comparer » sous la réserve
 compare la session de chacun (bêtes, meilleur trophée, or et mieux, plus long tir,
 précision) ; le résumé de session le reprend. Le nom affiché est ton pseudo Steam,
-modifiable dans l'onglet Multijoueur. Tout le monde doit avoir la v1.6.0 ou plus.
+modifiable dans l'onglet Multijoueur. Tout le monde doit avoir la même version du
+tracker : l'onglet Multijoueur et « 👥 Comparer » signalent un ami qui n'est pas à jour.
+Le multi repasse tout seul sur « Off » au lancement du tracker, quand le jeu est fermé,
+et chez l'invité quand l'hôte reste injoignable ou refuse le code pendant 15 minutes.
+Les codes sont gardés : un clic sur « Je suis l'hôte » ou « Je suis invité » et c'est reparti.
 Chez l'invité, la réserve, la population et le fil viennent de l'hôte ; ses prélèvements,
 tirs, statistiques et sessions restent les siens. Seuls les PC du réseau Radmin peuvent
 lire la population de l'hôte. Sans connexion, le tracker revient tout seul aux sauvegardes

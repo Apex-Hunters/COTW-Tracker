@@ -1,5 +1,21 @@
 # Journal des modifications / Changelog
 
+## v1.8.1 — 2026-12-13
+
+### 🇫🇷 Français
+- **Tes propres bêtes (à terre puis prélevées) s'affichent même si l'horloge de ton PC ne correspond pas à l'heure écrite par le jeu.** Avant, un écart de plus de quelques minutes empêchait de compléter la bête à terre et d'ajouter le prélèvement. Le tracker se fie désormais au moment où il voit la bête apparaître.
+- **Multijoueur** : les bêtes des amis ne dépendent plus non plus de l'horloge de chaque PC.
+- **Le multi repasse sur « Off » au lancement du tracker, quand le jeu est fermé, et chez l'invité quand l'hôte est injoignable ou refuse le code pendant 15 minutes.** Les codes sont gardés : un clic suffit pour reprendre.
+- L'onglet Multijoueur et la fenêtre « Comparer » signalent un ami dont le tracker n'est pas à jour.
+- Nouveau bouton « Ouvrir le dossier des journaux » (Paramètres → À propos) : le fichier diag.log note ce que le tracker détecte (bêtes à terre, prélèvements, échanges en multi), pour comprendre un souci.
+
+### 🇬🇧 English
+- **Your own animals (down, then harvested) show even if your PC's clock doesn't match the time written by the game.** Before, a gap of more than a few minutes stopped the downed animal from being completed and the harvest from being added. The tracker now relies on the moment it sees the animal appear.
+- **Multiplayer**: friends' animals no longer depend on each PC's clock either.
+- **Multiplayer goes back to "Off" when the tracker starts, when the game is closed, and for a guest when the host can't be reached or refuses the code for 15 minutes.** Codes are kept: one click to resume.
+- The Multiplayer tab and the "Compare" window flag a friend whose tracker isn't up to date.
+- New "Open the logs folder" button (Settings → About): diag.log records what the tracker detects (downed animals, harvests, multiplayer exchanges), to help understand an issue.
+
 ## v1.8.0 — 2026-12-13
 
 ### 🇫🇷 Français

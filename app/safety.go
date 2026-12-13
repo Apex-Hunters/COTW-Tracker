@@ -21,6 +21,7 @@ var (
 // crash.log reçoit aussi les plantages qu'on ne peut pas rattraper (pour comprendre ce qui s'est passé).
 func setupCrashLog(dataDir string) {
 	logPath = filepath.Join(dataDir, "errors.log")
+	diagPath = filepath.Join(dataDir, "diag.log")
 	if st, err := os.Stat(logPath); err == nil && st.Size() > 512<<10 {
 		os.Rename(logPath, logPath+".old")
 	}
@@ -28,6 +29,7 @@ func setupCrashLog(dataDir string) {
 		fmt.Fprintf(f, "\n--- démarrage v%s %s ---\n", AppVersion, time.Now().Format("2006-01-02 15:04:05"))
 		debug.SetCrashOutput(f, debug.CrashOptions{})
 	}
+	diag("--- démarrage v%s (fuseau %s)", AppVersion, time.Now().Format("-07:00"))
 }
 
 // logError ajoute une ligne datée à errors.log.
@@ -59,4 +61,26 @@ func (mo *Monitor) safe(where string, f func()) {
 	defer mo.mu.Unlock()
 	defer catchPanic(where)
 	f()
+}
+
+// diag ajoute une ligne à diag.log : ce que le tracker voit passer (compteur « non récupérés »,
+// nouveaux prélèvements, lignes ajoutées au fil, échanges en multi). Sert à comprendre un souci
+// signalé par un joueur sans avoir sa machine sous la main.
+var diagPath string
+
+func diag(format string, a ...interface{}) {
+	if diagPath == "" {
+		return
+	}
+	logMu.Lock()
+	defer logMu.Unlock()
+	if st, err := os.Stat(diagPath); err == nil && st.Size() > 1<<20 {
+		os.Rename(diagPath, diagPath+".old")
+	}
+	f, err := os.OpenFile(diagPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "%s %s\n", time.Now().Format("2006-01-02 15:04:05"), fmt.Sprintf(format, a...))
 }

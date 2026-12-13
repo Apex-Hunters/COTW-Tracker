@@ -25,9 +25,10 @@ import (
 )
 
 const (
-	mpPort     = 47812
-	mpAlive    = 20 * 1000 // ms : au-delà, l'hôte est considéré comme perdu
-	mpMaxBytes = 64 << 20
+	mpPort      = 47812
+	mpAlive     = 20 * 1000      // ms : au-delà, l'hôte est considéré comme perdu
+	guestGiveUp = 15 * 60 * 1000 // ms : invité sans hôte depuis tout ce temps → multi sur Off
+	mpMaxBytes  = 64 << 20
 )
 
 type mpState struct {
@@ -41,7 +42,8 @@ type mpState struct {
 	// invité
 	state   string // off / connecting / ok / nores / badcode / unreachable / badformat
 	lastOK  int64
-	remote  bool // la population affichée vient de l'hôte
+	failAt  int64 // première tentative ratée d'affilée (hôte injoignable ou code refusé)
+	remote  bool  // la population affichée vient de l'hôte
 	hostRes int
 	hostMod int64
 	hostVer string
@@ -99,6 +101,7 @@ func (mo *Monitor) keepPopRaw(res int, b []byte, mod int64) {
 
 // applyMp démarre ou arrête le partage selon les réglages (appelé avec le verrou).
 func (mo *Monitor) applyMp() {
+	mo.mp.failAt = 0 // nouveau mode ou nouveau code : on repart de zéro
 	host := mo.settings.MpMode == "host"
 	if host && mo.mp.srv == nil {
 		if mo.settings.MpKey == "" {
@@ -276,6 +279,15 @@ func (mo *Monitor) guestPoll(c *http.Client) {
 	}
 	setState := func(s string) {
 		mo.safe("invité", func() {
+			// hôte injoignable ou code refusé pendant 15 min : la partie est finie, retour sur Off
+			now := time.Now().UnixMilli()
+			if mo.mp.failAt == 0 {
+				mo.mp.failAt = now
+			} else if now-mo.mp.failAt > guestGiveUp {
+				mo.mp.failAt = 0
+				mo.mpOff("hôte injoignable depuis 15 min")
+				return
+			}
 			if mo.mp.state != s {
 				mo.mp.state = s
 				mo.bump()
@@ -312,7 +324,7 @@ func (mo *Monitor) guestPoll(c *http.Client) {
 		setState("badcode")
 	case http.StatusNoContent:
 		mo.safe("invité", func() {
-			mo.mp.lastOK, mo.mp.hostVer = time.Now().UnixMilli(), ver
+			mo.mp.lastOK, mo.mp.hostVer, mo.mp.failAt = time.Now().UnixMilli(), ver, 0
 			if mo.mp.state != "nores" {
 				mo.mp.state = "nores"
 				mo.bump()
@@ -320,7 +332,7 @@ func (mo *Monitor) guestPoll(c *http.Client) {
 		})
 	case http.StatusNotModified:
 		mo.safe("invité", func() {
-			mo.mp.lastOK, mo.mp.hostVer = time.Now().UnixMilli(), ver
+			mo.mp.lastOK, mo.mp.hostVer, mo.mp.failAt = time.Now().UnixMilli(), ver, 0
 			if mo.mp.state != "ok" {
 				mo.mp.state = "ok"
 				mo.bump()
@@ -347,7 +359,7 @@ func (mo *Monitor) guestPoll(c *http.Client) {
 				delete(mo.baseline, mo.mp.hostRes)
 			}
 			mo.mp.remote, mo.mp.hostRes, mo.mp.hostMod, mo.mp.hostVer = true, res, mod, ver
-			mo.mp.lastOK, mo.mp.state = time.Now().UnixMilli(), "ok"
+			mo.mp.lastOK, mo.mp.state, mo.mp.failAt = time.Now().UnixMilli(), "ok", 0
 			if mo.current != res {
 				mo.current = res
 				mo.stamps["found_need_zones_adf"] = fileStamp{}
@@ -394,6 +406,31 @@ func (mo *Monitor) mpInfo() map[string]interface{} {
 	}
 	if v.Mode == "guest" && mo.remoteActive() {
 		out["res"] = mo.mp.hostRes
+	}
+	out["outdated"] = mo.outdated()
+	return out
+}
+
+// mpOff repasse le multi sur « Off » : à chaque lancement du tracker et quand la partie est finie
+// (jeu fermé). Le code de l'hôte et celui collé par l'invité sont gardés : un clic suffit pour reprendre.
+func (mo *Monitor) mpOff(why string) {
+	if mo.settings.MpMode == "off" || mo.settings.MpMode == "" {
+		return
+	}
+	diag("multi : retour sur Off (%s)", why)
+	mo.settings.MpMode = "off"
+	mo.saveSettings()
+	mo.applyMp()
+	mo.bump()
+}
+
+// outdated : les joueurs de la partie dont le tracker est plus ancien que celui-ci.
+func (mo *Monitor) outdated() []map[string]string {
+	out := []map[string]string{}
+	for _, p := range mo.partyOthers() {
+		if p.Ver == "" || newer(AppVersion, p.Ver) {
+			out = append(out, map[string]string{"name": p.Name, "ver": p.Ver})
+		}
 	}
 	return out
 }

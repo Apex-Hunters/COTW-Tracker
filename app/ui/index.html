@@ -483,7 +483,7 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
         <div class="about"><div><div class="aname">COTW Tracker <span id="aVer"></span></div><div class="note" id="aCred"></div></div></div>
         <div class="setrow"><span id="updLine" class="note" style="margin:0"></span><span style="display:flex;gap:6px"><button class="btn pri" id="updInstall" style="flex:0 0 auto" data-t="installUpd" hidden></button><button class="btn" id="updCheck" style="flex:0 0 auto" data-t="checkUpd"></button></span></div>
         <label class="setrow chk"><span data-t="autoUpd"></span><input type="checkbox" id="cUpd"></label>
-        <div class="setrow" style="justify-content:flex-start;gap:8px"><button class="btn" id="openRel" style="flex:0 0 auto" data-t="changelog"></button><button class="btn" id="openRepo" style="flex:0 0 auto" data-t="projectPage"></button></div></div>
+        <div class="setrow" style="justify-content:flex-start;gap:8px"><button class="btn" id="openRel" style="flex:0 0 auto" data-t="changelog"></button><button class="btn" id="openRepo" style="flex:0 0 auto" data-t="projectPage"></button><button class="btn" id="openLogs" style="flex:0 0 auto" data-t="openLogs"></button></div></div>
       </div>
     </div>
     <div class="df"><button class="btn pri" data-close data-t="close"></button></div>
@@ -628,6 +628,9 @@ const K = {
   partyT: ["Partie entre amis", "Hunting party"], partyBtn: ["👥 Comparer", "👥 Compare"],
   pmKills: ["Bêtes récupérées", "Animals harvested"], pmBest: ["Meilleur trophée", "Best trophy"], pmFar: ["Plus long tir", "Longest shot"],
   pmGold: ["Or et mieux", "Gold or better"], pmAcc: ["Précision", "Accuracy"], you: ["toi", "you"], hostL: ["hôte", "host"],
+  oldVer: [x => `⚠ Pas à jour : ${x}. Chaque joueur doit avoir la dernière version du Tracker pour que tout s'affiche.`, x => `⚠ Not up to date: ${x}. Every player needs the latest Tracker for everything to show.`],
+  oldVerOne: [x => `${x} (ancienne version)`, x => `${x} (old version)`],
+  openLogs: ["Ouvrir le dossier des journaux", "Open the logs folder"],
   partyNote: ["Session de jeu en cours de chacun · mis à jour en direct", "Everyone's current game session · updated live"],
   partyEmpty: ["Aucun ami connecté pour l'instant.", "No friend connected yet."],
   friendKill: [n => `${n} a abattu`, n => `${n} killed`], killedBy: [n => `Abattu · ${n}`, n => `Killed · ${n}`],
@@ -642,7 +645,7 @@ const K = {
   downK: ["À terre", "Down"], downQ: ["à récupérer", "to recover"], downSp: ["Bête à terre · à récupérer", "Animal down · to recover"],
  stGen: ["Général", "General"], stGame: ["En jeu", "In game"], stStart: ["Démarrage", "Startup"],
   mpT: ["Multijoueur", "Multiplayer"], mpOff: ["Désactivé", "Off"], mpHost: ["Je suis l'hôte", "I'm the host"], mpGuest: ["Je suis invité", "I'm a guest"],
-  mpNote: ["En multi, seul le jeu de l'hôte enregistre les animaux. L'hôte partage donc sa population avec le tracker des invités, par Radmin VPN.", "In multiplayer, only the host's game saves the animals. So the host shares their population with the guests' trackers, through Radmin VPN."],
+  mpNote: ["En multi, seul le jeu de l'hôte enregistre les animaux. L'hôte partage donc sa population avec le tracker des invités, par Radmin VPN. Le multi repasse tout seul sur Off au lancement du tracker et quand la partie est finie.", "In multiplayer, only the host's game saves the animals. So the host shares their population with the guests' trackers, through Radmin VPN. Multiplayer goes back to Off by itself when the tracker starts and when the game is over."],
   mpNoRadT: ["Radmin VPN n'est pas lancé sur ce PC", "Radmin VPN isn't running on this PC"],
   mpStep1: ["Installe Radmin VPN (gratuit) et lance-le.", "Install Radmin VPN (free) and start it."],
   mpStep2: ["L'hôte crée un réseau (Réseau → Créer un réseau), les amis le rejoignent avec son nom et son mot de passe.", "The host creates a network (Network → Create network), friends join it with its name and password."],
@@ -847,9 +850,12 @@ function partyHTML(players) {
     metric(t("pmFar"), s => s.far, s => s.far ? dist(s.far) : "–") +
     metric(t("pmAcc"), s => s.acc, s => s.acc == null ? "–" : pct(s.acc));
 }
+const verLt = (a, b) => { const x = String(a).split(".").map(Number), y = String(b || "").split(".").map(Number);
+  for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 async function openParty() {
   const draw = async () => {
-    try { const r = await (await fetch("/api/party")).json(); $("partyBody").innerHTML = `<div class="note" style="margin:0 0 12px">${t("partyNote")}</div>` + partyHTML(r.players); } catch (e) {}
+    try { const r = await (await fetch("/api/party")).json(); const old = (r.players || []).filter(p => !p.me && (!p.ver || verLt(p.ver, r.ver))).map(p => p.ver ? `${p.name} (v${p.ver})` : t("oldVerOne", p.name));
+      $("partyBody").innerHTML = `<div class="note" style="margin:0 0 12px">${t("partyNote")}</div>` + (old.length ? `<div class="note" style="color:#e0a458;margin:0 0 12px">${esc(t("oldVer", old.join(", ")))}</div>` : "") + partyHTML(r.players); } catch (e) {}
   };
   await draw(); $("partyModal").hidden = false;
   clearInterval(openParty.iv); openParty.iv = setInterval(() => { if ($("partyModal").hidden) clearInterval(openParty.iv); else draw(); }, 3000);
@@ -887,6 +893,10 @@ function renderMp() {
     const cls = {ok: "on", nores: "on", connecting: "warn"}[MP.state] || "err";
     $("mpGuestSt").innerHTML = `<span class="dot ${cls}"></span>${esc(t("mpSt_" + (MP.state || "connecting"), r.key ? resN(r.key, r.name) : ""))}`;
   }
+  const old = (MP.outdated || []).map(p => p.ver ? `${p.name} (v${p.ver})` : t("oldVerOne", p.name));
+  document.querySelectorAll(".mpold").forEach(x => x.remove());
+  const ow = $(MP.mode === "host" ? "mpHostSt" : "mpGuestSt");
+  if (old.length && MP.mode !== "off") ow.insertAdjacentHTML("afterend", `<div class="note mpold" style="color:#e0a458;margin:6px 0 0">${esc(t("oldVer", old.join(", ")))}</div>`);
 }
 
 function renderTabs() {
@@ -1842,6 +1852,7 @@ function renderAbout() {
   $("cUpd").checked = S.set.autoUpdate !== false; $("cUpd").onchange = e => changeSetting({autoUpdate: e.target.checked});
   $("openRel").onclick = () => fetch("/api/open?what=releases", {method: "POST"});
   $("openRepo").onclick = () => fetch("/api/open?what=repo", {method: "POST"});
+  $("openLogs").onclick = () => fetch("/api/open?what=logs", {method: "POST"});
 }
 
 /* info-bulle des barres */

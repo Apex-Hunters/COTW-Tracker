@@ -212,6 +212,8 @@ func startServer(mo *Monitor) (string, error) {
 			openURL(releasesPage())
 		case "radmin":
 			openURL("https://www.radmin-vpn.com/")
+		case "logs":
+			openFolder(mo.dataDir)
 		}
 		w.Write([]byte("{}"))
 	})

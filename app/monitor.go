@@ -93,6 +93,7 @@ type Kill struct {
 	Res    *int    `json:"res"`
 	Approx bool    `json:"approx,omitempty"`
 	Src    string  `json:"src"`
+	Seen   int64   `json:"seen,omitempty"` // vu apparaître pendant que le tracker tournait (ms, horloge du PC)
 }
 
 type View struct {
@@ -172,6 +173,7 @@ type Monitor struct {
 	events      []Event
 	kills       []Kill
 	knownKill   map[string]bool
+	logPrimed   bool // journal de chasse déjà lu une fois depuis le lancement
 	linked      bool
 	version     int64
 	subs        map[chan int64]bool
@@ -195,6 +197,10 @@ func NewMonitor() *Monitor {
 		animalsInfo: map[int]map[string]Event{}, zones: map[string]int{}, knownKill: map[string]bool{},
 		subs: map[chan int64]bool{}, cache: map[int]*View{}}
 	mo.load()
+	if mo.settings.MpMode != "off" && mo.settings.MpMode != "" {
+		mo.settings.MpMode = "off" // le multi démarre toujours sur Off
+		mo.saveSettings()
+	}
 	mo.applyMp()
 	return mo
 }
@@ -360,6 +366,7 @@ func (mo *Monitor) tick() {
 		if d, err := ReadSave(b); err == nil {
 			mo.markRead("reserveworlddata_adf", mod, len(b))
 			if r := int(num(first(d)["Reserve"])); r != mo.current {
+				diag("réserve actuelle : %d -> %d", mo.current, r)
 				mo.current = r
 				mo.stamps["found_need_zones_adf"] = fileStamp{}
 				dirty = true
@@ -385,6 +392,9 @@ func (mo *Monitor) tick() {
 			mo.streak = int(num(r["AnimalHarvestStreak"]))
 			u := int(num(r["NumUnharvestedAnimals"]))
 			prev := mo.unharvested
+			if u != prev || !mo.unhKnown {
+				diag("non récupérés : %d -> %d (réserve %d)", prev, u, mo.current)
+			}
 			if !mo.unhKnown {
 				prev = 0 // au démarrage : animaux déjà tirés mais pas encore récupérés
 			}
@@ -564,7 +574,13 @@ func (mo *Monitor) reconcile() bool {
 		if k.Src != "game" || used[k.ID] {
 			continue
 		}
+		// Heure du prélèvement sur l'horloge de ce PC : celle où le tracker l'a vu apparaître.
+		// L'heure écrite par le jeu peut ne pas correspondre à l'horloge du PC (décalage, fuseau) :
+		// on ne s'en sert que pour les prélèvements déjà là au lancement.
 		kt := k.T * 1000
+		if k.Seen > 0 {
+			kt = k.Seen
+		}
 		best, bestD := -1, int64(1<<62)
 		for i := range mo.events {
 			e := &mo.events[i]
@@ -589,15 +605,21 @@ func (mo *Monitor) reconcile() bool {
 			}
 		}
 		down := mo.findDown("down", kt)
+		fresh := time.Now().Unix()-k.T < 15*60
+		if k.Seen > 0 {
+			fresh = time.Now().UnixMilli()-k.Seen < 15*60*1000
+		}
 		switch {
 		case best >= 0:
+			diag("fil : %s %.1f relié à une disparition", k.Sp, k.Score)
 			mo.events[best].Type, mo.events[best].Kid = "harvest", k.ID
 			if down >= 0 { // la « Bête à terre » de cet animal n'a plus lieu d'être
 				mo.events = append(mo.events[:down], mo.events[down+1:]...)
 			}
 		case down >= 0:
+			diag("fil : %s %.1f complète une bête à terre", k.Sp, k.Score)
 			fillFromKill(&mo.events[down], k, k.ID)
-		case time.Now().Unix()-k.T < 15*60:
+		case fresh:
 			res := mo.current
 			if k.Res != nil {
 				res = *k.Res
@@ -606,12 +628,17 @@ func (mo *Monitor) reconcile() bool {
 				res = mo.current // invité : la partie se joue sur la réserve de l'hôte
 			}
 			if res < 0 {
+				diag("fil : %s %.1f ignoré, réserve inconnue", k.Sp, k.Score)
 				continue
 			}
+			diag("fil : %s %.1f ajouté (réserve %d)", k.Sp, k.Score, res)
 			ev := Event{T: kt, Res: res}
 			fillFromKill(&ev, k, k.ID)
 			mo.insertEvent(ev)
 		default:
+			if k.Seen > 0 {
+				diag("fil : %s %.1f non affiché (vu il y a %d s)", k.Sp, k.Score, (time.Now().UnixMilli()-k.Seen)/1000)
+			}
 			continue
 		}
 		used[k.ID] = true
@@ -687,6 +714,9 @@ var tiers = []string{"diamond", "gold", "silver", "bronze", "none"}
 
 func (mo *Monitor) ingestLog(root map[string]interface{}) bool {
 	added := false
+	// Après la première lecture, un prélèvement qui apparaît vient d'être fait : on note quand.
+	primed := mo.logPrimed
+	mo.logPrimed = true
 	for _, ev := range arr(root["HarvestHistory"]) {
 		e := m(ev)
 		sh := fmt.Sprintf("%d", uint32(num(e["SpeciesName"])))
@@ -710,7 +740,12 @@ func (mo *Monitor) ingestLog(root map[string]interface{}) bool {
 		}
 		fresh := time.Now().Unix()-ts < 3*3600
 		res, approx := mo.reserveFor(key, fresh)
-		mo.kills = append(mo.kills, Kill{ID: id, T: ts, Sp: key, Fur: fur, Tier: tier, Score: math.Round(score*1000) / 1000, Res: res, Approx: approx, Src: "game"})
+		k := Kill{ID: id, T: ts, Sp: key, Fur: fur, Tier: tier, Score: math.Round(score*1000) / 1000, Res: res, Approx: approx, Src: "game"}
+		if primed {
+			k.Seen = time.Now().UnixMilli()
+			diag("journal : prélèvement %s %.1f (%s), heure du jeu décalée de %d s par rapport au PC", key, k.Score, tier, time.Now().Unix()-ts)
+		}
+		mo.kills = append(mo.kills, k)
 		mo.knownKill[id] = true
 		added = true
 	}

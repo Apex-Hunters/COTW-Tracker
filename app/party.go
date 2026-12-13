@@ -26,6 +26,7 @@ type PKill struct {
 	Tier  string  `json:"tier"`
 	Score float64 `json:"score"`
 	Res   *int    `json:"res"`
+	Ago   *int64  `json:"ago,omitempty"` // il y a combien de secondes, selon l'horloge de l'expéditeur
 }
 
 type Player struct {
@@ -39,8 +40,10 @@ type Player struct {
 	Shots   int     `json:"shots"`
 	Hits    int     `json:"hits"`
 	Far     float64 `json:"far"`
-	Downs   []int64 `json:"downs,omitempty"` // bêtes à terre pas encore récupérées (ms)
-	Seen    int64   `json:"seen"`            // dernier échange (ms, côté réception)
+	Downs   []int64 `json:"downs,omitempty"`   // bêtes à terre pas encore récupérées (ms)
+	DownAgo []int64 `json:"downAgo,omitempty"` // les mêmes, il y a combien de ms (les horloges des PC peuvent différer)
+	Ver     string  `json:"ver,omitempty"`     // version du tracker du joueur
+	Seen    int64   `json:"seen"`              // dernier échange (ms, côté réception)
 }
 
 const (
@@ -109,11 +112,12 @@ func sessShots(s *Session) (shots, hits int) {
 
 // selfPlayer : résumé de la session en cours (appelé avec le verrou).
 func (mo *Monitor) selfPlayer() Player {
-	p := Player{ID: mo.playerID(), Name: mo.playerName(), Me: true, Kills: []PKill{}}
+	p := Player{ID: mo.playerID(), Name: mo.playerName(), Me: true, Kills: []PKill{}, Ver: AppVersion}
 	now := time.Now().UnixMilli()
 	for _, e := range mo.events {
 		if e.Type == "down" && e.Kid == "down" && now-e.T < 3600*1000 {
 			p.Downs = append(p.Downs, e.T)
+			p.DownAgo = append(p.DownAgo, now-e.T)
 		}
 	}
 	if mo.sess == nil {
@@ -130,8 +134,16 @@ func (mo *Monitor) selfPlayer() Player {
 	p.Shots, p.Hits = sessShots(&c)
 	from := c.Start - 60*1000
 	for _, k := range mo.kills {
-		if k.T*1000 >= from {
-			p.Kills = append(p.Kills, PKill{ID: k.ID, T: k.T, Sp: k.Sp, Fur: k.Fur, Tier: k.Tier, Score: k.Score, Res: k.Res})
+		at := k.T * 1000
+		if k.Seen > 0 {
+			at = k.Seen
+		}
+		if at >= from {
+			ago := (now - at) / 1000
+			if ago < 0 {
+				ago = 0
+			}
+			p.Kills = append(p.Kills, PKill{ID: k.ID, T: k.T, Sp: k.Sp, Fur: k.Fur, Tier: k.Tier, Score: k.Score, Res: k.Res, Ago: &ago})
 		}
 	}
 	return p
@@ -180,13 +192,18 @@ func (mo *Monitor) mergePlayers(list []Player) {
 			changed = true
 		}
 		mo.mp.party[p.ID] = &p
-		for _, d := range p.Downs { // bête à terre chez un ami : ligne tout de suite
+		for i, d := range p.Downs { // bête à terre chez un ami : ligne tout de suite
 			key := p.ID + "|d|" + fmt.Sprint(d)
-			if mo.mp.seenKill[key] || now-d > friendKillOK*1000 || mo.current < 0 {
+			at := d // sur l'horloge de ce PC
+			if len(p.DownAgo) == len(p.Downs) {
+				at = now - p.DownAgo[i]
+			}
+			if mo.mp.seenKill[key] || now-at > friendKillOK*1000 || mo.current < 0 {
 				continue
 			}
 			mo.mp.seenKill[key] = true
-			mo.insertEvent(Event{T: d, Res: mo.current, Type: "down", Kid: "fd:" + p.ID, Who: p.Name})
+			diag("multi : bête à terre de %s (il y a %d s)", p.Name, (now-at)/1000)
+			mo.insertEvent(Event{T: at, Res: mo.current, Type: "down", Kid: "fd:" + p.ID, Who: p.Name})
 			writeJSON(filepath.Join(mo.dataDir, "events.json"), mo.events)
 			changed = true
 		}
@@ -196,8 +213,13 @@ func (mo *Monitor) mergePlayers(list []Player) {
 				continue
 			}
 			mo.mp.seenKill[key] = true
-			if time.Now().Unix()-k.T < friendKillOK {
-				mo.friendKill(p.Name, p.ID, k)
+			at := k.T * 1000 // sur l'horloge de ce PC
+			if k.Ago != nil {
+				at = now - *k.Ago*1000
+			}
+			if now-at < friendKillOK*1000 {
+				diag("multi : prélèvement de %s : %s %.1f (il y a %d s)", p.Name, k.Sp, k.Score, (now-at)/1000)
+				mo.friendKill(p.Name, p.ID, k, at)
 				changed = true
 			}
 		}
@@ -245,7 +267,7 @@ func furRarity(sp, label string) int {
 
 // friendKill : une bête abattue par un ami. Si sa disparition est déjà dans le fil, la ligne devient
 // « Abattu · <nom> » ; sinon une ligne est ajoutée.
-func (mo *Monitor) friendKill(name, pid string, k PKill) {
+func (mo *Monitor) friendKill(name, pid string, k PKill, kt int64) {
 	for _, e := range mo.events {
 		if e.Kid == "f:"+k.ID {
 			return // déjà dans le fil (par ex. après un redémarrage du tracker)
@@ -257,7 +279,6 @@ func (mo *Monitor) friendKill(name, pid string, k PKill) {
 	if res < 0 && k.Res != nil {
 		res = *k.Res
 	}
-	kt := k.T * 1000
 	best, bestD := -1, int64(1<<62)
 	for i := range mo.events {
 		e := &mo.events[i]
@@ -401,7 +422,7 @@ func (mo *Monitor) guestSync(c *http.Client, addr, key string) {
 
 func (mo *Monitor) handleParty(w http.ResponseWriter, r *http.Request) {
 	b := []byte(`{"players":[]}`)
-	mo.safe("partie", func() { b, _ = json.Marshal(map[string]interface{}{"players": mo.partyList()}) })
+	mo.safe("partie", func() { b, _ = json.Marshal(map[string]interface{}{"players": mo.partyList(), "ver": AppVersion}) })
 	w.Header().Set("Content-Type", "application/json")
 	w.Write(b)
 }

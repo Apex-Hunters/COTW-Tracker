@@ -287,6 +287,7 @@ func (mo *Monitor) checkGame(running bool, pid uint32, started int64) {
 	}
 	if now-mo.gameEnded >= sessGrace {
 		mo.finishSession(mo.gameEnded)
+		mo.mpOff("partie terminée")
 	}
 }
 
