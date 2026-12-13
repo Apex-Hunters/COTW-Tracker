@@ -26,3 +26,5 @@ const canAutostart = false
 func setAutostart(on bool) {}
 
 func openURL(u string) {}
+
+func readShared(p string) ([]byte, error) { return os.ReadFile(p) }

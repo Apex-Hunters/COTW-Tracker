@@ -3,14 +3,34 @@
 package main
 
 import (
+	"io"
 	"os"
 	"os/exec"
 	"strings"
 	"syscall"
 	"unsafe"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
+
+// readShared lit un fichier en laissant le jeu libre de l'écrire, le remplacer ou le supprimer
+// pendant la lecture (os.ReadFile bloque le remplacement du fichier tant qu'il est ouvert).
+func readShared(p string) ([]byte, error) {
+	name, err := windows.UTF16PtrFromString(p)
+	if err != nil {
+		return nil, err
+	}
+	h, err := windows.CreateFile(name, windows.GENERIC_READ,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil,
+		windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
+	if err != nil {
+		return nil, err
+	}
+	f := os.NewFile(uintptr(h), p)
+	defer f.Close()
+	return io.ReadAll(f)
+}
 
 // gameProc indique si le jeu tourne, avec son PID et son heure de lancement (ms).
 func gameProc() (bool, uint32, int64) {

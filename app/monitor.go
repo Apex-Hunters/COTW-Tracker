@@ -125,6 +125,7 @@ type View struct {
 	SessStart   int64             `json:"sessStart"`
 	Pending     string            `json:"pending"`
 	Records     map[string]Record `json:"records"`
+	Mp          MpView            `json:"mp"`
 }
 
 // Record : meilleur prélèvement d'une espèce.
@@ -179,17 +180,20 @@ type Monitor struct {
 	gameEnded   int64     // jeu fermé à (ms), en attente de clôture
 	sessions    []Session // historique
 	pending     string    // résumé à proposer
+	mp          mpState   // partage multijoueur
 }
 
 func NewMonitor() *Monitor {
 	cfg, _ := os.UserConfigDir()
 	dd := filepath.Join(cfg, "COTW Tracker")
 	os.MkdirAll(dd, 0o755)
+	setupCrashLog(dd)
 	mo := &Monitor{dataDir: dd, stamps: map[string]fileStamp{}, current: -1, view: -1,
 		pops: map[int]map[string]interface{}{}, popTime: map[int]int64{}, baseline: map[int]map[string]int{},
 		animalsInfo: map[int]map[string]Event{}, zones: map[string]int{}, knownKill: map[string]bool{},
 		subs: map[chan int64]bool{}, cache: map[int]*View{}}
 	mo.load()
+	mo.applyMp()
 	return mo
 }
 
@@ -301,9 +305,9 @@ func (mo *Monitor) changed(name string) ([]byte, int64, bool) {
 	if mo.stamps[name] == s {
 		return nil, 0, false
 	}
-	b, err := os.ReadFile(p)
-	if err != nil {
-		return nil, 0, false
+	b, err := readShared(p)
+	if err != nil || int64(len(b)) != s.size {
+		return nil, 0, false // fichier en cours d'écriture : on réessaie au tour suivant
 	}
 	return b, s.mod, true
 }
@@ -313,32 +317,34 @@ func (mo *Monitor) markRead(name string, mod int64, size int) {
 }
 
 func (mo *Monitor) Run() {
+	go mo.guestLoop()
 	lastFind := time.Time{}
 	lastProc := time.Time{}
 	for {
 		if time.Since(lastProc) > 2*time.Second {
 			lastProc = time.Now()
 			run, pid, st := gameProc()
-			mo.mu.Lock()
-			mo.checkGame(run, pid, st)
-			mo.mu.Unlock()
+			mo.safe("jeu", func() { mo.checkGame(run, pid, st) })
 		}
-		mo.mu.Lock()
-		if mo.saveDir == "" || !exists(filepath.Join(mo.saveDir, "reserveworlddata_adf")) {
-			if time.Since(lastFind) > 5*time.Second {
-				lastFind = time.Now()
-				mo.saveDir = findSaveDir()
-				if mo.saveDir == "" {
-					mo.status = "Dossier de sauvegarde introuvable"
-					mo.bump()
-				}
+		mo.safe("lecture", func() { mo.step(&lastFind) })
+		time.Sleep(400 * time.Millisecond)
+	}
+}
+
+// step : un tour de surveillance des sauvegardes (appelé avec le verrou).
+func (mo *Monitor) step(lastFind *time.Time) {
+	if mo.saveDir == "" || !exists(filepath.Join(mo.saveDir, "reserveworlddata_adf")) {
+		if time.Since(*lastFind) > 5*time.Second {
+			*lastFind = time.Now()
+			mo.saveDir = findSaveDir()
+			if mo.saveDir == "" {
+				mo.status = "Dossier de sauvegarde introuvable"
+				mo.bump()
 			}
 		}
-		if mo.saveDir != "" {
-			mo.tick()
-		}
-		mo.mu.Unlock()
-		time.Sleep(400 * time.Millisecond)
+	}
+	if mo.saveDir != "" {
+		mo.tick()
 	}
 }
 
@@ -346,7 +352,9 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 func (mo *Monitor) tick() {
 	dirty := false
-	if b, mod, ok := mo.changed("reserveworlddata_adf"); ok {
+	// Invité connecté à l'hôte : la réserve et la population viennent de l'hôte (multi.go).
+	remote := mo.remoteActive()
+	if b, mod, ok := mo.changed("reserveworlddata_adf"); ok && !remote {
 		if d, err := ReadSave(b); err == nil {
 			mo.markRead("reserveworlddata_adf", mod, len(b))
 			if r := int(num(first(d)["Reserve"])); r != mo.current {
@@ -356,11 +364,12 @@ func (mo *Monitor) tick() {
 			}
 		}
 	}
-	if mo.current >= 0 {
+	if mo.current >= 0 && !remote {
 		name := "animal_population_" + itoa(mo.current)
 		if b, mod, ok := mo.changed(name); ok {
 			if d, err := ReadSave(b); err == nil {
 				mo.markRead(name, mod, len(b))
+				mo.keepPopRaw(mo.current, b, mod)
 				mo.ingestPopulation(mo.current, first(d), mod)
 				dirty = true
 			}
@@ -689,7 +698,7 @@ func (mo *Monitor) loadReserve(res int) map[string]interface{} {
 	if p, ok := mo.pops[res]; ok {
 		return p
 	}
-	b, err := os.ReadFile(filepath.Join(mo.saveDir, "animal_population_"+itoa(res)))
+	b, err := readShared(filepath.Join(mo.saveDir, "animal_population_"+itoa(res)))
 	if err != nil {
 		return nil
 	}
@@ -738,7 +747,7 @@ func (mo *Monitor) View(res int) *View {
 		return v
 	}
 	v := &View{Version: mo.version, SaveDir: mo.saveDir, Status: mo.status, Reserve: res, Current: mo.current,
-		GameTime: mo.gameTime, Streak: mo.streak, Unharvested: mo.unharvested, Pending: mo.pending}
+		GameTime: mo.gameTime, Streak: mo.streak, Unharvested: mo.unharvested, Pending: mo.pending, Mp: mo.mpView()}
 	if mo.sess != nil && mo.gameEnded == 0 {
 		v.Playing, v.SessStart = true, mo.sess.Start
 	}

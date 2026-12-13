@@ -22,6 +22,7 @@ COTW Tracker est un petit logiciel Windows (un seul `.exe`, sans installation) q
 - **Résumé de session** à la fermeture du jeu, avec image à partager
 - **Français / English** (noms des animaux compris), thèmes de couleur, unités kg/lb et m/yd, heure 24 h / 12 h
 - Lancement avec Windows, raccourci clavier global, **mises à jour automatiques**
+- **🌐 Multijoueur** : l'hôte partage sa population, les invités voient le même fil en direct
 
 ### Installation
 
@@ -49,6 +50,7 @@ COTW Tracker is a small Windows app (a single `.exe`, no install) that reads you
 - **Session summary** when you close the game, with a shareable image
 - **English / Français** (animal names included), colour themes, kg/lb and m/yd units, 24 h / 12 h clock
 - Start with Windows, global keyboard shortcut, **automatic updates**
+- **🌐 Multiplayer**: the host shares their population, guests see the same live feed
 
 ### Install
 

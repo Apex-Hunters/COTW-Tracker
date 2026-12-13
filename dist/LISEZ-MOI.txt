@@ -58,6 +58,7 @@ Ce qu'il affiche
     jeu à l'autre (Compact → Notifications → Les deux → Aucun), même en jeu. Une bulle
     indique l'affichage choisi. Les combinaisons dangereuses
     (Alt+F4…) ou qui servent à AltGr (@ # € …) sont refusées.
+  · multijoueur : voir « Jouer à plusieurs » plus bas.
   Pour voir le mode compact et les bulles par-dessus le jeu, mets le jeu en
   « fenêtré plein écran ».
 - « Tableau de chasse » : tous tes prélèvements, avec import / export.
@@ -66,6 +67,21 @@ Ce qu'il affiche
   ligne pour ouvrir la réserve et l'espèce.
 - Records personnels : ton meilleur trophée par espèce (Statistiques et fiche espèce) ;
   le résumé de session signale chaque « Nouveau record ! ».
+
+Jouer à plusieurs
+-----------------
+En multi, seul le jeu de l'hôte enregistre les animaux de la réserve : sans partage, le
+fil d'un invité ne bouge pas.
+- L'hôte : ⚙ Paramètres → Multijoueur → « Je suis l'hôte », puis « Copier » un code et
+  l'envoyer à ses amis. Par Internet, il faut ouvrir le port TCP 47812 sur la box
+  (redirection vers le PC de l'hôte). Le plus simple : jouer sur un même réseau virtuel
+  (Radmin VPN, ZeroTier…) et donner le code « Réseau / VPN » de ce réseau. Si Windows
+  demande d'autoriser le tracker sur le réseau, accepter.
+- L'invité : ⚙ Paramètres → Multijoueur → « Je suis invité », coller le code, « Se
+  connecter ». La réserve, la population et le fil viennent alors de l'hôte ; les
+  prélèvements, tirs, statistiques et sessions restent ceux de l'invité.
+- Le partage ne fait que lire la population. Sans connexion à l'hôte, le tracker revient
+  tout seul aux sauvegardes de l'invité.
 
 Bon à savoir
 ------------

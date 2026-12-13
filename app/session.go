@@ -33,6 +33,9 @@ type Settings struct {
 	CompactPos    bool   `json:"compactPos"`    // position de la petite fenêtre mémorisée
 	CompactX      int    `json:"compactX"`
 	CompactY      int    `json:"compactY"`
+	MpMode        string `json:"mpMode"` // multijoueur : off / host / guest
+	MpKey         string `json:"mpKey"`  // code de partage (hôte)
+	MpJoin        string `json:"mpJoin"` // code de l'hôte (invité)
 }
 
 // Réglages modifiables depuis l'interface.

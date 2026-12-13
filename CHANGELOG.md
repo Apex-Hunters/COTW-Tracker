@@ -1,5 +1,19 @@
 # Journal des modifications / Changelog
 
+## v1.4.0 — 2026-12-13
+
+### 🇫🇷 Français
+- **Multijoueur : partage de la population.** En multi, seul le jeu de l'hôte enregistre les animaux : le fil des invités ne bougeait donc pas. Dans ⚙ Paramètres → Multijoueur, l'hôte choisit « Je suis l'hôte » et donne son code ; l'invité choisit « Je suis invité » et colle le code. Le fil, la population et la réserve de l'invité suivent alors ceux de l'hôte, en direct. Les prélèvements, tirs, statistiques et sessions de chacun restent les siens.
+- Par Internet, l'hôte doit ouvrir le port TCP 47812 sur sa box, ou jouer avec ses amis sur un réseau virtuel (Radmin VPN, ZeroTier…). Le partage est en lecture seule et protégé par un code.
+- **Plus de blocage du tracker** : une erreur pendant la lecture d'une sauvegarde ne fige plus la fenêtre. Elle est notée dans `errors.log` (dossier `%APPDATA%\COTW Tracker`).
+- Les sauvegardes sont lues **sans gêner le jeu** : il peut les enregistrer ou les remplacer pendant la lecture. Un fichier en cours d'écriture est relu au tour suivant.
+
+### 🇬🇧 English
+- **Multiplayer: population sharing.** In multiplayer, only the host's game saves the animals, so the guests' feed stayed still. In ⚙ Settings → Multiplayer, the host picks "I'm the host" and gives their code; the guest picks "I'm a guest" and pastes the code. The guest's feed, population and reserve then follow the host's, live. Everyone's harvests, shots, statistics and sessions stay their own.
+- Over the Internet, the host must open TCP port 47812 on their router, or play with friends on a virtual network (Radmin VPN, ZeroTier…). Sharing is read-only and protected by a code.
+- **No more tracker freezes**: an error while reading a save no longer locks up the window. It is written to `errors.log` (`%APPDATA%\COTW Tracker` folder).
+- Saves are read **without getting in the game's way**: it can save or replace them while they are being read. A file that is still being written is read again on the next pass.
+
 ## v1.3.0 — 2026-12-08
 
 ### 🇫🇷 Français

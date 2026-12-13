@@ -47,17 +47,14 @@ func startServer(mo *Monitor) (string, error) {
 		if s := r.URL.Query().Get("res"); s != "" {
 			res, _ = strconv.Atoi(s)
 		}
-		mo.mu.Lock()
-		v := mo.View(res)
-		b, _ := json.Marshal(v)
-		mo.mu.Unlock()
+		b := []byte("{}")
+		mo.safe("vue", func() { b, _ = json.Marshal(mo.View(res)) })
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(b)
 	})
 	mux.HandleFunc("/api/stats", func(w http.ResponseWriter, r *http.Request) {
-		mo.mu.Lock()
-		b, _ := json.Marshal(mo.Stats())
-		mo.mu.Unlock()
+		b := []byte("{}")
+		mo.safe("stats", func() { b, _ = json.Marshal(mo.Stats()) })
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(b)
 	})
@@ -98,16 +95,15 @@ func startServer(mo *Monitor) (string, error) {
 			http.Error(w, "fichier invalide", 400)
 			return
 		}
-		mo.mu.Lock()
-		n := mo.importKills(body.Kills)
-		mo.bump()
-		mo.mu.Unlock()
+		n := 0
+		mo.safe("import", func() { n = mo.importKills(body.Kills); mo.bump() })
 		fmt.Fprintf(w, `{"added":%d}`, n)
 	})
 	mux.HandleFunc("/api/export", func(w http.ResponseWriter, r *http.Request) {
-		mo.mu.Lock()
-		b, _ := json.MarshalIndent(map[string]interface{}{"format": "cotw-tracker-kills", "version": 1, "kills": mo.kills}, "", " ")
-		mo.mu.Unlock()
+		var b []byte
+		mo.safe("export", func() {
+			b, _ = json.MarshalIndent(map[string]interface{}{"format": "cotw-tracker-kills", "version": 1, "kills": mo.kills}, "", " ")
+		})
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Content-Disposition", `attachment; filename="cotw-tracker-`+time.Now().Format("2006-01-02")+`.json"`)
 		w.Write(b)
@@ -162,9 +158,8 @@ func startServer(mo *Monitor) (string, error) {
 				want[x] = true
 			}
 		}
-		mo.mu.Lock()
-		b, _ := json.Marshal(mo.Search(q.Get("sp"), q.Get("g"), q.Get("fur"), want, 400))
-		mo.mu.Unlock()
+		b := []byte("[]")
+		mo.safe("recherche", func() { b, _ = json.Marshal(mo.Search(q.Get("sp"), q.Get("g"), q.Get("fur"), want, 400)) })
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(b)
 	})
@@ -218,6 +213,7 @@ func startServer(mo *Monitor) (string, error) {
 		}
 		w.Write([]byte("{}"))
 	})
+	mux.HandleFunc("/api/mp", mo.handleMp)
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("cotw-tracker")) })
 	mux.HandleFunc("/api/show", func(w http.ResponseWriter, r *http.Request) {
 		if onShow != nil {
@@ -230,9 +226,8 @@ func startServer(mo *Monitor) (string, error) {
 		w.Write(GD.I18nRaw)
 	})
 	mux.HandleFunc("/api/sessions", func(w http.ResponseWriter, r *http.Request) {
-		mo.mu.Lock()
-		b, _ := json.Marshal(mo.Sessions())
-		mo.mu.Unlock()
+		b := []byte("[]")
+		mo.safe("sessions", func() { b, _ = json.Marshal(mo.Sessions()) })
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(b)
 	})
