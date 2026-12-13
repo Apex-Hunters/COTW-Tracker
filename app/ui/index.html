@@ -269,6 +269,7 @@ body.compact .ev,body.compact .evh{min-width:0}body.compact .ev>span,body.compac
 .choice.on{border-color:var(--accent);background:var(--accent-bg)}
 .choice input{margin-top:3px;accent-color:var(--accent)}
 .choice small{display:block;color:var(--muted);font-size:12px}
+.mobqr{display:flex;gap:16px;align-items:flex-start;margin:10px 0}.mobqr img{width:170px;height:170px;border-radius:8px;background:#fff;flex:0 0 auto}
 .seg2{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg2 button{background:#1c2024;border:0;border-right:1px solid var(--line);padding:8px 18px;cursor:pointer;color:var(--muted);font-weight:600}
 .seg2 button:last-child{border-right:0}
@@ -424,7 +425,7 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
 <div class="modal" id="setModal" hidden>
   <div class="dlg setdlg" style="width:600px">
     <div class="dh"><h3>⚙ <span data-t="settings"></span></h3><button class="x" data-close>✕</button></div>
-    <div class="stabs" id="setTabs"><button data-p="gen" data-t="stGen"></button><button data-p="game" data-t="stGame"></button><button data-p="start" data-t="stStart"></button><button data-p="mp">🌐 <span data-t="mpT"></span></button><button data-p="about"><span data-t="about"></span><i class="dot-upd" id="aboutTabDot" hidden></i></button></div>
+    <div class="stabs" id="setTabs"><button data-p="gen" data-t="stGen"></button><button data-p="game" data-t="stGame"></button><button data-p="start" data-t="stStart"></button><button data-p="mp">🌐 <span data-t="mpT"></span></button><button data-p="mob">📱 <span data-t="mobT"></span></button><button data-p="about"><span data-t="about"></span><i class="dot-upd" id="aboutTabDot" hidden></i></button></div>
     <div class="db">
       <div class="spane" data-p="gen">
       <div class="opt"><b data-t="look"></b><div class="seg2" id="segLook"><button data-v="classic" data-t="lookClassic"></button><button data-v="modern" data-t="lookModern"></button></div>
@@ -477,6 +478,19 @@ body.compact .feedbox{zoom:var(--cz,1);height:calc(100vh / var(--cz,1))}
           <div class="mpcode big"><input class="mpin" id="mpJoin" spellcheck="false" placeholder="26.12.34.56/ABC123"><button class="btn pri" id="mpJoinBtn" style="flex:0 0 auto" data-t="mpConnect"></button></div>
           <div class="mpst" id="mpGuestSt"></div>
           <div class="note" data-t="mpGuestNote"></div></div></div>
+      </div>
+      <div class="spane" data-p="mob">
+      <div class="opt" id="optMob">
+        <label class="setrow chk"><span data-t="mobOn"></span><input type="checkbox" id="cMob"></label>
+        <div class="note" data-t="mobNote"></div>
+        <div id="mobBox" hidden>
+          <div class="mobqr"><img id="mobQr" alt=""><div style="flex:1;min-width:0">
+            <div class="note" data-t="mobScan"></div>
+            <div class="mpcode"><code id="mobUrl"></code><button class="btn pri" id="mobCopy" style="flex:0 0 auto" data-t="copy"></button></div>
+            <div class="setrow" id="mobIpRow" hidden><span data-t="mobOther"></span><select class="btn" id="mobIp" style="flex:0 0 auto"></select></div>
+            <div class="mpst" id="mobSt"></div>
+            <div class="setrow" style="justify-content:flex-start"><button class="btn" id="mobNewKey" style="flex:0 0 auto" data-t="mobNewKey"></button></div></div></div>
+          <div class="note" data-t="mobTips"></div></div></div>
       </div>
       <div class="spane" data-p="about">
       <div class="opt" id="optAbout"><b><span data-t="about"></span><i class="dot-upd" id="aboutDot" hidden></i></b>
@@ -644,6 +658,14 @@ const K = {
   closeL: ["Fermer", "Close"],
   downK: ["À terre", "Down"], downQ: ["à récupérer", "to recover"], downSp: ["Bête à terre · à récupérer", "Animal down · to recover"],
  stGen: ["Général", "General"], stGame: ["En jeu", "In game"], stStart: ["Démarrage", "Startup"],
+  mobT: ["Mobile", "Mobile"], mobOn: ["Suivre le fil sur téléphone / tablette", "Follow the feed on a phone / tablet"],
+  mobNote: ["Une page en lecture seule, ouverte seulement aux appareils de ton Wi-Fi et avec le code du QR code. À la première activation, Windows demande l'autorisation du pare-feu : accepte.", "A read-only page, open only to devices on your Wi-Fi and with the QR code's code. The first time, Windows asks for firewall permission: allow it."],
+  mobScan: ["Scanne ce QR code avec l'appareil photo du téléphone (même Wi-Fi que ce PC).", "Scan this QR code with the phone's camera (same Wi-Fi as this PC)."],
+  mobOther: ["Autre adresse de ce PC", "Other address of this PC"], mobNewKey: ["Nouveau code", "New code"],
+  mobClients: [n => n ? `${n} appareil${n > 1 ? "s" : ""} connecté${n > 1 ? "s" : ""}` : "Aucun appareil connecté", n => n ? `${n} device${n > 1 ? "s" : ""} connected` : "No device connected"],
+  mobPortErr: ["Port 47813 déjà utilisé : ferme l'autre programme qui l'occupe, puis réactive.", "Port 47813 already in use: close the other program using it, then turn it on again."],
+  mobNoLan: ["Aucun réseau Wi-Fi ou local trouvé sur ce PC.", "No Wi-Fi or local network found on this PC."],
+  mobTips: ["Astuces : « Ajouter à l'écran d'accueil » dans le navigateur du téléphone en fait une appli. Le bouton 🔆 de la page garde l'écran allumé. « Nouveau code » déconnecte tous les appareils.", "Tips: \"Add to Home screen\" in the phone's browser turns it into an app. The page's 🔆 button keeps the screen on. \"New code\" disconnects every device."],
   mpT: ["Multijoueur", "Multiplayer"], mpOff: ["Désactivé", "Off"], mpHost: ["Je suis l'hôte", "I'm the host"], mpGuest: ["Je suis invité", "I'm a guest"],
   mpNote: ["En multi, seul le jeu de l'hôte enregistre les animaux. L'hôte partage donc sa population avec le tracker des invités, par Radmin VPN. Le multi repasse tout seul sur Off au lancement du tracker et quand la partie est finie.", "In multiplayer, only the host's game saves the animals. So the host shares their population with the guests' trackers, through Radmin VPN. Multiplayer goes back to Off by itself when the tracker starts and when the game is over."],
   mpNoRadT: ["Radmin VPN n'est pas lancé sur ce PC", "Radmin VPN isn't running on this PC"],
@@ -762,7 +784,7 @@ async function refresh() {
     try { render(); } catch (e) { console.error(e); }
     try { notifyNew(); } catch (e) { console.error(e); }
     checkPending();
-    if (!$("setModal").hidden) mpCall();
+    if (!$("setModal").hidden) { mpCall(); mobCall(); }
   } catch (e) { console.error(e); }
   busy = false;
   if (again) { again = false; refresh(); }
@@ -862,6 +884,29 @@ async function openParty() {
 }
 
 /* ---------- multijoueur (Paramètres) ---------- */
+let MOB = null, MOB_I = 0;
+async function mobCall(body) {
+  try { MOB = await (await fetch("/api/mobile", body ? {method: "POST", body: JSON.stringify(body)} : {})).json(); } catch (e) {}
+  renderMob();
+}
+function renderMob() {
+  if (!MOB) return;
+  $("cMob").checked = MOB.on; $("cMob").onchange = () => mobCall({on: $("cMob").checked});
+  const urls = MOB.urls || [];
+  $("mobBox").hidden = !MOB.on;
+  if (!MOB.on) return;
+  if (MOB_I >= urls.length) MOB_I = 0;
+  const u = urls[MOB_I] || "";
+  const src = u ? `/api/mobile/qr?i=${MOB_I}&k=${encodeURIComponent(MOB.key)}` : "";
+  if ($("mobQr").dataset.src !== src) { $("mobQr").dataset.src = src; if (src) $("mobQr").src = src; else $("mobQr").removeAttribute("src"); }
+  $("mobUrl").textContent = u;
+  $("mobCopy").onclick = async () => { try { await navigator.clipboard.writeText(u); toast(t("codeCopied")); } catch (e) {} };
+  $("mobIpRow").hidden = urls.length < 2;
+  $("mobIp").innerHTML = urls.map((x, i) => `<option value="${i}" ${i === MOB_I ? "selected" : ""}>${esc(x.replace(/^http:\/\/|:\d+\/#.*$/g, ""))}</option>`).join("");
+  $("mobIp").onchange = () => { MOB_I = +$("mobIp").value; renderMob(); };
+  $("mobSt").innerHTML = MOB.err === "port" ? `<span class="dot err"></span>${t("mobPortErr")}` : MOB.err === "nolan" ? `<span class="dot err"></span>${t("mobNoLan")}` : `<span class="dot ${MOB.clients ? "on" : "warn"}"></span>${t("mobClients", MOB.clients || 0)}`;
+  $("mobNewKey").onclick = () => mobCall({newKey: true});
+}
 let MP = null;
 async function mpCall(body) {
   try { MP = await (await fetch("/api/mp", body ? {method: "POST", body: JSON.stringify(body)} : {})).json(); } catch (e) {}
@@ -1100,7 +1145,7 @@ function renderSettings() {
   $("cOpen").checked = S.set.openOnGame !== false; $("cOpen").disabled = !S.set.autostart; $("rowOpen").classList.toggle("off", !S.set.autostart);
   $("cOpen").onchange = e => changeSetting({openOnGame: e.target.checked});
   renderAbout();
-  mpCall();
+  mpCall(); mobCall();
   $("optHotkey").hidden = !S.set.canAutostart;
   $("cHot").checked = S.set.hotkey !== false; $("cHot").onchange = async e => { await changeSetting({hotkey: e.target.checked}); applyHotkey(false); };
   $("rowHot").classList.toggle("off", S.set.hotkey === false);

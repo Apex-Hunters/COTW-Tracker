@@ -185,6 +185,7 @@ type Monitor struct {
 	sessions    []Session // historique
 	pending     string    // résumé à proposer
 	mp          mpState   // partage multijoueur
+	mob         mobState  // page mobile
 }
 
 func NewMonitor() *Monitor {
@@ -202,6 +203,7 @@ func NewMonitor() *Monitor {
 		mo.saveSettings()
 	}
 	mo.applyMp()
+	mo.applyMobile()
 	return mo
 }
 

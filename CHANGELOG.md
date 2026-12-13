@@ -1,5 +1,21 @@
 # Journal des modifications / Changelog
 
+## v1.9.0 — 2026-12-13
+
+### 🇫🇷 Français
+- **Suivre le fil sur téléphone ou tablette** (Paramètres → 📱 Mobile) : active l'option, scanne le QR code avec l'appareil photo du téléphone, et le fil s'ouvre dans son navigateur, en direct. Rien à installer. Le téléphone doit être sur le même Wi-Fi que le PC.
+- La page affiche la réserve où tu joues (animaux, diamants, fourrures rares, heure en jeu, série, non récupérés) et le fil avec ses filtres (Tout, Or et +, Rares, Apparitions, Abattus). Langue, thème et unités suivent ceux du PC.
+- Bouton 🔆 pour **garder l'écran du téléphone allumé** pendant la chasse.
+- « Ajouter à l'écran d'accueil » dans le navigateur du téléphone en fait une appli.
+- Page en lecture seule, éteinte par défaut, ouverte seulement aux appareils du réseau local et avec le code du QR code. « Nouveau code » déconnecte tous les appareils. À la première activation, Windows demande l'autorisation du pare-feu : accepte.
+
+### 🇬🇧 English
+- **Follow the feed on a phone or tablet** (Settings → 📱 Mobile): turn the option on, scan the QR code with the phone's camera, and the feed opens live in its browser. Nothing to install. The phone must be on the same Wi-Fi as the PC.
+- The page shows the reserve you're playing (animals, diamonds, rare furs, in-game time, streak, unrecovered) and the feed with its filters (All, Gold & up, Rare, Spawns, Killed). Language, theme and units follow the PC's.
+- 🔆 button to **keep the phone's screen on** while hunting.
+- "Add to Home screen" in the phone's browser turns it into an app.
+- Read-only page, off by default, open only to devices on the local network and with the QR code's code. "New code" disconnects every device. The first time, Windows asks for firewall permission: allow it.
+
 ## v1.8.3 — 2026-12-13
 
 ### 🇫🇷 Français

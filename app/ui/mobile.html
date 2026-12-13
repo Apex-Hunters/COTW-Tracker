@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1113">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="COTW Tracker">
+<link rel="apple-touch-icon" href="/m/icon.png">
+<link rel="icon" href="/m/icon.png">
+<title>COTW Tracker</title>
+<style>
+:root{--bg:#0f1113;--panel:#171a1d;--panel2:#1d2125;--line:#2a2f34;--text:#e9ecee;--muted:#9aa3aa;--accent:#e8952f;--on-accent:#1b1206;
+  --male:#4aa8ff;--female:#ff6fb1;--dia:#3fd0ff;--go:#e553e0;--vrare:#b46cff;--rare:#35d7e6;--unc:#9fd38a;--sp:#58e07a;--gone:#ff5d5d;--harv:#ffab4a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.bar b{color:var(--accent);font-size:15px;flex:1}
+.st{font-size:12px;display:flex;align-items:center;gap:5px;color:var(--muted)}
+.st i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.st.on i{background:var(--sp)}.st.off{color:var(--gone)}.st.off i{background:var(--gone)}
+.wake{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:5px 10px;font-size:12px;white-space:nowrap}
+.wake.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.res{display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--panel)}
+.res img{height:52px;max-width:60px;object-fit:contain}
+.rn{font-weight:600;font-size:15px}
+.cnt{color:var(--muted)}.cnt b{color:var(--text);font-size:17px}
+.row3{display:flex;gap:12px;margin-top:2px;font-size:13px}
+.dia{color:var(--dia)}.vr{color:var(--vrare)}.ra{color:var(--rare)}.goc{color:var(--go)}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 12px;background:var(--panel)}
+.kp div{background:var(--panel2);border-radius:8px;padding:7px 4px;text-align:center}
+.kp b{display:block;font-size:15px}.kp span{color:var(--muted);font-size:11px}
+.chips{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted);white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.feed{display:flex;flex-direction:column;gap:6px;padding:8px 10px 24px}
+.e{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel2);border-radius:10px;padding:9px 11px}
+.e.spawn{box-shadow:inset 3px 0 0 var(--sp)}.e.gone{box-shadow:inset 3px 0 0 var(--gone)}.e.harvest,.e.down{box-shadow:inset 3px 0 0 var(--harv)}
+.e.new{animation:fl 1.6s ease-out}
+@keyframes fl{from{background:color-mix(in srgb,var(--accent) 30%,var(--panel2))}to{background:var(--panel2)}}
+.e img,.hx{width:32px;height:32px;object-fit:contain}
+.hx{display:flex;align-items:center;justify-content:center;font-size:18px}
+.n{min-width:0}.n b{font-weight:600}.who{color:var(--harv)}
+.n small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml{color:var(--male)}.fl{color:var(--female)}.r1{color:var(--unc)}.r2{color:var(--rare)}.r3{color:var(--vrare)}
+.r{text-align:right;font-size:12px;color:var(--muted)}.r b{display:block;color:var(--text);font-size:13px}
+.p{display:inline-block;font-size:11px;border:1px solid;border-radius:999px;padding:1px 8px;margin-bottom:2px}
+.p.spawn{color:var(--sp)}.p.gone{color:var(--gone)}.p.harvest{color:var(--harv)}.p.down{color:var(--harv);border-style:dashed}
+.medal{width:15px;height:15px;vertical-align:-3px;margin-left:3px}
+.empty,.msg{color:var(--muted);text-align:center;padding:40px 20px}
+.msg b{display:block;color:var(--text);font-size:16px;margin-bottom:6px}
+.banner{background:#3d1a1d;color:#ffd0d0;font-size:13px;padding:7px 14px;text-align:center}
+#nsv{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="bar"><b>COTW Tracker</b><span class="st" id="st"><i></i><span></span></span><button class="wake" id="wake"></button></div>
+  <div class="banner" id="banner" hidden></div>
+</div>
+<div id="main"></div>
+<video id="nsv" playsinline muted loop preload="auto"><source src="/m/nosleep.webm" type="video/webm"><source src="/m/nosleep.mp4" type="video/mp4"></video>
+<script>
+const K = {
+  live: ["En direct", "Live"], offline: ["Hors ligne", "Offline"], noGame: ["Pas de partie", "No game"],
+  offBanner: ["Le PC ne répond plus. Reconnexion automatique…", "The PC isn't answering. Reconnecting…"],
+  wakeOff: ["Écran : veille", "Screen: sleep"], wakeOn: ["Écran allumé", "Screen on"],
+  wakeFail: ["Touche le bouton pour garder l'écran allumé", "Tap the button to keep the screen on"],
+  animals: ["animaux", "animals"], gameTime: ["Heure en jeu", "In-game time"], streak: ["Série", "Streak"], unrec: ["Non récup.", "Unrecovered"],
+  fAll: ["Tout", "All"], fGold: ["Or et +", "Gold & up"], fRare: ["Rares", "Rare"], fSpawn: ["Apparitions", "Spawns"], fHarv: ["Abattus", "Killed"],
+  spawn: ["Apparu", "Spawned"], gone: ["Disparu", "Despawned"], harvest: ["Abattu", "Killed"], down: ["À terre", "Down"],
+  downSp: ["Bête à terre · à récupérer", "Animal down · to recover"], lvl: ["Niv.", "Lvl"],
+  empty: ["Rien de neuf pour l'instant. Les nouvelles lignes arrivent ici dès que le jeu enregistre la réserve.", "Nothing new yet. New lines show here as soon as the game saves the reserve."],
+  noKeyT: ["Lien incomplet", "Incomplete link"], noKey: ["Ouvre la page en scannant le QR code du tracker (Paramètres → Mobile).", "Open this page by scanning the tracker's QR code (Settings → Mobile)."],
+  badKeyT: ["Code refusé", "Code refused"], badKey: ["Le code a changé dans le tracker : scanne à nouveau le QR code (Paramètres → Mobile).", "The code changed in the tracker: scan the QR code again (Settings → Mobile)."],
+  waitT: ["Connexion au PC…", "Connecting to the PC…"], wait: ["Le téléphone doit être sur le même Wi-Fi que le PC, et le tracker ouvert.", "The phone must be on the same Wi-Fi as the PC, with the tracker open."],
+  unknown: ["Réserve pas encore prise en charge", "Reserve not supported yet"],
+};
+const THEMES = {orange: ["#e8952f", "#1b1206"], lichen: ["#8fb339", "#172005"], acier: ["#5b9bd5", "#0a1d30"], cerf: ["#d9544f", "#2a0807"],
+  amethyste: ["#9d7cf0", "#1a1033"], sarcelle: ["#2fb7a4", "#052a25"], sable: ["#d6b46a", "#2a2010"], argent: ["#c3cbd1", "#15181b"]};
+const MEDAL = {
+  diamond: `<svg class="medal" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="#3fd0ff"/><path d="M2 9h20M8 3l4 18M16 3l-4 18" stroke="#0b3b4d" stroke-width="1.2" fill="none"/></svg>`,
+  gold: `<svg class="medal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f2c14e"/><path d="M12 5l2 5h5l-4 3 1.6 5L12 15l-4.6 3L9 13 5 10h5z" fill="#7a5410"/></svg>`,
+  go: `<svg class="medal" viewBox="0 0 24 24"><path d="M3 18l2-11 5 5 2-8 2 8 5-5 2 11z" fill="#e553e0"/></svg>`};
+MEDAL.greatone = MEDAL.go;
+
+let LANG = /^fr/i.test(navigator.language || "") ? "fr" : "en", GN = {}, V = null, F = "all", SET = {};
+const t = k => (K[k] || [k, k])[LANG === "fr" ? 0 : 1];
+const LOC = () => LANG === "fr" ? "fr-FR" : "en-GB";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const nf = (x, d) => Number(x).toLocaleString(LOC(), {minimumFractionDigits: d, maximumFractionDigits: d});
+const h12 = () => SET.clock === "12";
+const clock = ms => new Date(ms).toLocaleTimeString(h12() ? "en-US" : LOC(), {hour: h12() ? "numeric" : "2-digit", minute: "2-digit", hour12: h12()});
+const fmtH = h => { h = ((h % 24) + 24) % 24; const H = Math.floor(h), M = String(Math.floor((h - H) * 60)).padStart(2, "0");
+  return h12() ? `${H % 12 || 12}:${M} ${H < 12 ? "AM" : "PM"}` : String(H).padStart(2, "0") + ":" + M; };
+const fr = () => LANG === "fr" && GN.fr;
+const spN = k => (fr() && GN.fr.sp[k]) || (V && V.names && V.names[k]) || k;
+const furN = l => (l && fr() && GN.fr.fur[l]) || l || "";
+const resN = (k, en) => (fr() && GN.fr.res[k]) || en || "";
+const lvlN = n => ((GN[LANG] && GN[LANG].lvl) || [])[n - 1] || "";
+const wt = kg => SET.weight === "lb" ? `${nf(kg * 2.20462, 1)} lb` : `${nf(kg, 1)} kg`;
+
+// code : dans l'adresse (#CODE, mis par le QR code), gardé aussi en mémoire du navigateur
+let KEY = (location.hash || "").replace(/^#/, "").trim().toUpperCase();
+try { if (KEY) localStorage.setItem("cotwKey", KEY); else KEY = localStorage.getItem("cotwKey") || ""; } catch (e) {}
+if (KEY && !location.hash) history.replaceState(null, "", "#" + KEY);
+const mf = document.createElement("link"); mf.rel = "manifest"; mf.href = "/manifest.json?k=" + encodeURIComponent(KEY); document.head.appendChild(mf);
+
+function msg(title, body) { $("main").innerHTML = `<div class="msg"><b>${esc(t(title))}</b>${esc(t(body))}</div>`; }
+function status(kind) {
+  const s = $("st"); s.className = "st " + (kind === "live" ? "on" : kind === "offline" ? "off" : "");
+  s.querySelector("span").textContent = t(kind === "live" ? "live" : kind === "offline" ? "offline" : "noGame");
+  $("banner").hidden = kind !== "offline"; $("banner").textContent = t("offBanner");
+}
+
+function hexIcon(name) {
+  const ini = String(name).split(/[\s-]+/).map(w => w[0]).join("").slice(0, 3).toUpperCase();
+  return `<svg width="32" height="32" viewBox="0 0 100 100"><polygon points="50,4 92,27 92,73 50,96 8,73 8,27" fill="#111" stroke="#d8dde0" stroke-width="5"/><text x="50" y="60" text-anchor="middle" font-size="28" font-weight="700" fill="#e9ecee" font-family="system-ui,sans-serif">${esc(ini)}</text></svg>`;
+}
+const PASS = {all: () => true, gold: e => ["gold", "diamond", "go"].includes(e.medal), rare: e => e.r >= 2 || e.medal === "go",
+  spawn: e => e.type === "spawn", harv: e => e.type === "harvest" || e.type === "down"};
+const seen = new Set(); let first = true;
+function render() {
+  if (!V) return;
+  if (SET.theme && THEMES[SET.theme]) { document.documentElement.style.setProperty("--accent", THEMES[SET.theme][0]); document.documentElement.style.setProperty("--on-accent", THEMES[SET.theme][1]); }
+  document.documentElement.lang = LANG;
+  status(V.live ? "live" : "nogame");
+  const evs = (V.events || []).filter(PASS[F]);
+  const rows = evs.map(e => {
+    const id = e.t + "|" + e.sp + "|" + e.tr + "|" + e.type, isNew = !first && !seen.has(id); seen.add(id);
+    const sub = [clock(e.t), e.lvl ? `${t("lvl")} ${e.lvl}${lvlN(e.lvl) ? " - " + esc(lvlN(e.lvl)) : ""}` : "",
+      e.g ? `<span class="${e.g === "m" ? "ml" : "fl"}">${e.g === "m" ? "♂" : "♀"}</span>` : "", e.fur ? `<span class="r${e.r || 0}">${esc(furN(e.fur))}</span>` : ""].filter(Boolean).join(" · ");
+    const ic = e.sp ? `<img src="/icons/species/${encodeURIComponent(e.sp)}.png" alt="" onerror="this.outerHTML=hexIcon(${esc(JSON.stringify(spN(e.sp)))})">` : `<span class="hx">🎯</span>`;
+    const gold = MEDAL[e.medal] || "";
+    return `<div class="e ${e.type} ${isNew ? "new" : ""}">${ic}<span class="n"><b>${e.sp ? esc(spN(e.sp)) : esc(t("downSp"))}</b>${e.who ? ` <span class="who">· ${esc(e.who)}</span>` : ""}<small>${sub}</small></span>
+      <span class="r"><span class="p ${e.type}">${esc(t(e.type))}</span>${e.tr ? `<b>TR ${nf(e.tr, 1)}${gold}</b>` : ""}${e.w ? wt(e.w) : ""}</span></div>`;
+  }).join("");
+  first = false;
+  const rn = V.unknown ? t("unknown") : resN(V.reserveKey, V.reserveName);
+  $("main").innerHTML = `<div class="res">${V.reserveKey ? `<img src="/icons/reserves/${encodeURIComponent(V.reserveKey)}.png" alt="" onerror="this.remove()">` : ""}
+    <div style="flex:1;min-width:0"><div class="rn">${esc(rn || "–")}</div><div class="cnt"><b>${V.hasPop ? V.total.toLocaleString(LOC()) : "–"}</b> ${t("animals")}</div>
+    <div class="row3"><span class="dia">💎 ${V.dia}</span><span class="vr">★ ${V.vrare}</span><span class="ra">☆ ${V.rare}</span>${V.go ? `<span class="goc">👑 ${V.go}</span>` : ""}</div></div></div>
+    <div class="kp"><div><b>${V.live ? fmtH(V.gameTime) : "–"}</b><span>${t("gameTime")}</span></div><div><b>${V.streak}</b><span>${t("streak")}</span></div><div><b>${V.unharvested}</b><span>${t("unrec")}</span></div></div>
+    <div class="chips">${[["all", "fAll"], ["gold", "fGold"], ["rare", "fRare"], ["spawn", "fSpawn"], ["harv", "fHarv"]].map(([k, l]) => `<button class="chip ${F === k ? "on" : ""}" data-f="${k}">${t(l)}</button>`).join("")}</div>
+    <div class="feed">${rows || `<div class="empty">${esc(t("empty"))}</div>`}</div>`;
+  document.querySelectorAll(".chip").forEach(b => b.onclick = () => { F = b.dataset.f; try { localStorage.setItem("cotwF", F); } catch (e) {} render(); });
+}
+try { F = localStorage.getItem("cotwF") || "all"; if (!PASS[F]) F = "all"; } catch (e) {}
+
+let busy = false, again = false, lastOK = 0;
+async function load() {
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const r = await fetch("/m/state?k=" + encodeURIComponent(KEY), {cache: "no-store"});
+    if (r.status === 403) { msg("badKeyT", "badKey"); status("offline"); $("banner").hidden = true; busy = false; return; }
+    const v = await r.json();
+    SET = {theme: v.theme, weight: v.weight, clock: v.clock};
+    const lang = v.lang || (/^fr/i.test(navigator.language || "") ? "fr" : "en");
+    if (lang !== LANG || !GN.fr) { LANG = lang; if (!GN.fr) { try { GN = await (await fetch("/m/i18n?k=" + encodeURIComponent(KEY))).json(); } catch (e) {} } wakeLabel(); }
+    V = v; lastOK = Date.now(); render();
+  } catch (e) { if (V) status("offline"); else msg("waitT", "wait"); }
+  busy = false;
+  if (again) { again = false; load(); }
+}
+
+let es = null;
+function connect() {
+  if (es) es.close();
+  es = new EventSource("/m/stream?k=" + encodeURIComponent(KEY));
+  es.onmessage = () => load();
+  es.onerror = () => { if (V) status("offline"); };
+  es.onopen = () => load();
+}
+// filet de sécurité : si le flux se tait, on relit l'état
+setInterval(() => { if (Date.now() - lastOK > 20000) load(); }, 10000);
+
+// ---------- garder l'écran allumé (petite vidéo muette en boucle) ----------
+let wakeWanted = false;
+const vid = $("nsv");
+function wakeLabel() { $("wake").textContent = "🔆 " + t(wakeWanted ? "wakeOn" : "wakeOff"); $("wake").classList.toggle("on", wakeWanted); }
+async function wakeOn() {
+  try { await vid.play(); wakeWanted = true; } catch (e) { wakeWanted = false; }
+  try { localStorage.setItem("cotwWake", wakeWanted ? "1" : "0"); } catch (e) {}
+  wakeLabel();
+}
+function wakeOff() { vid.pause(); wakeWanted = false; try { localStorage.setItem("cotwWake", "0"); } catch (e) {} wakeLabel(); }
+$("wake").onclick = () => wakeWanted ? wakeOff() : wakeOn();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  load();
+  if (wakeWanted && vid.paused) vid.play().catch(() => { wakeWanted = false; wakeLabel(); $("wake").textContent = "🔆 " + t("wakeFail"); });
+});
+vid.addEventListener("pause", () => { if (wakeWanted && document.visibilityState === "visible") vid.play().catch(() => {}); });
+wakeLabel();
+try { if (localStorage.getItem("cotwWake") === "1") vid.play().then(() => { wakeWanted = true; wakeLabel(); }).catch(() => { $("wake").textContent = "🔆 " + t("wakeFail"); }); } catch (e) {}
+
+if (!KEY) { msg("noKeyT", "noKey"); status("offline"); $("banner").hidden = true; }
+else { msg("waitT", "wait"); connect(); load(); }
+</script>
+</body>
+</html>

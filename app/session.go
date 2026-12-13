@@ -34,10 +34,12 @@ type Settings struct {
 	CompactPos    bool   `json:"compactPos"`    // position de la petite fenêtre mémorisée
 	CompactX      int    `json:"compactX"`
 	CompactY      int    `json:"compactY"`
-	MpMode        string `json:"mpMode"` // multijoueur : off / host / guest
-	MpKey         string `json:"mpKey"`  // code de partage (hôte)
-	MpJoin        string `json:"mpJoin"` // code de l'hôte (invité)
-	MpName        string `json:"mpName"` // nom affiché aux amis (vide = pseudo Steam)
+	MpMode        string `json:"mpMode"`    // multijoueur : off / host / guest
+	MpKey         string `json:"mpKey"`     // code de partage (hôte)
+	MpJoin        string `json:"mpJoin"`    // code de l'hôte (invité)
+	MpName        string `json:"mpName"`    // nom affiché aux amis (vide = pseudo Steam)
+	MobileOn      bool   `json:"mobileOn"`  // page mobile (téléphone / tablette sur le Wi-Fi)
+	MobileKey     string `json:"mobileKey"` // code de la page mobile (dans le QR code)
 }
 
 // Réglages modifiables depuis l'interface.
